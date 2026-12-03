@@ -1,7 +1,7 @@
 # Development Implementation Details
 
 **Project:** dauber
-**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations + Pi skills batch 2) in progress on `feat/credential-command`
+**Status:** v0.1.17 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
 **Last Updated:** 2026-12-03
 
 ## Architecture
@@ -539,7 +539,7 @@ Full design in `specs/dauber-pi-skills-spec.md`.
   and returns canned JSON; live reads in a course repo; live writes only in
   sandbox `23788` ("Jerid Francom Sandbox 2"; `4341` used through 2026-09).
 
-### v0.1.17: Credential Command + Announcement Operations
+### v0.1.17: Credential Command + Announcement Operations (released 2026-12-03)
 
 Credential command (full design in `specs/dauber-pi-skills-spec.md`):
 
