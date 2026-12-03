@@ -54,7 +54,7 @@ Course repo ↔ Canvas course: config, git hygiene, link audit. Canvas is only r
    python3 <skill-dir>/scripts/setup_course.py apply --course 90001 … --confirm WRITE
    ```
 
-   This runs `dauber config init --no-input --set …` (existing keys you did not set are kept), appends missing `.gitignore` entries under a marker comment, and logs to `dauber/setup-log.jsonl`.
+   This runs `dauber config init --no-input --set …` (existing keys you did not set are kept), appends missing `.gitignore` entries under a marker comment, and logs to `dauber/logs/setup.jsonl` (a pre-0.1.18 `dauber/setup-log.jsonl` is moved there).
 6. **Links audit** (local, no Canvas calls):
 
    ```bash
@@ -62,11 +62,11 @@ Course repo ↔ Canvas course: config, git hygiene, link audit. Canvas is only r
    ```
 
    Reports Canvas URLs in `_variables.yaml` (or `--file PATH`) that point to another course ID – typical after copying last term's repo. Item IDs (assignments, quizzes, pages) change between course copies, so fixing them needs a lookup, not a find-and-replace. Offer to do that with the user.
-7. **Verify:** `dauber --test` and `dauber courses show` (no `--course`) should resolve the new course from config. Suggest committing `dauber/config.toml`, `.gitignore`, and `dauber/setup-log.jsonl` (none contain secrets or student data).
+7. **Verify:** `dauber --test` and `dauber courses show` (no `--course`) should resolve the new course from config. Suggest committing `dauber/config.toml`, `.gitignore`, and `dauber/logs/` except `dauber/logs/gradebook/`, which is gitignored (none of the committed files contain secrets or student data).
 
 ## `.gitignore` entries added when missing
 
-`.claude/assessments/`, `dauber/assessments/`, `_evaluaciones/entregas/`, `**/rosters/`, `**/*roster*.csv`, `**/*gradebook*.csv`, `_data/canvas/*submissions*.json`. If the project keeps student data elsewhere, add those paths by hand and tell the user.
+`.claude/assessments/`, `dauber/assessments/`, `_evaluaciones/entregas/`, `**/rosters/`, `**/*roster*.csv`, `**/*gradebook*.csv`, `_data/canvas/*submissions*.json`, `dauber/logs/gradebook/`. If the project keeps student data elsewhere, add those paths by hand and tell the user.
 
 ## Failure handling
 

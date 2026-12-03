@@ -20,7 +20,7 @@ Local file → HTML → preview (with diff) → approval → create or update �
 
 ## How identity works
 
-`.canvas-pages.jsonl` next to the source maps each file to its Canvas `page_id` and slug. Later runs update that page, even if it was renamed in Canvas (the old slug redirects; the log records the new one). If the file is not in the log but Canvas already has a page with the same title, the script refuses to create a duplicate and suggests `--adopt SLUG`. Commit the log with the sources (no student data).
+`dauber/logs/pages.jsonl` (project root) maps each source path to its Canvas `page_id` and slug; a pre-0.1.18 `.canvas-pages.jsonl` next to the source is imported on the first write. Later runs update that page, even if it was renamed in Canvas (the old slug redirects; the log records the new one). If the file is not in the log but Canvas already has a page with the same title, the script refuses to create a duplicate and suggests `--adopt SLUG`. Commit the log (no student data).
 
 ## Workflow
 

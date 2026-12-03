@@ -141,6 +141,14 @@ def submit_grade(course: str, aid: int, uid: int, grade: float) -> tuple[bool, s
     return False, (result.stderr.strip().splitlines() or ["unknown error"])[-1][:300]
 
 
+def find_root(start: Path) -> Path:
+    """Project root: nearest ancestor with dauber/config.toml, else *start*."""
+    for d in [start, *start.parents]:
+        if (d / "dauber" / "config.toml").is_file():
+            return d
+    return start
+
+
 # --------------------------------------------------------------------------- csv
 
 
@@ -420,7 +428,10 @@ def main() -> None:
         )
 
     stamp = dt.datetime.now().strftime("%Y-%m-%d-%H%M%S")
-    log_path = args.csv.parent / f"gradebook-sync-{stamp}.jsonl"
+    # Grades + user IDs are student records: keep them in a gitignored subfolder.
+    log_dir = find_root(args.csv.parent) / "dauber" / "logs" / "gradebook"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / f"sync-{stamp}.jsonl"
     ok = failed = 0
     with log_path.open("w", encoding="utf-8") as log:
         for c in plan["changes"]:

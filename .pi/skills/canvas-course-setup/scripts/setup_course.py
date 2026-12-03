@@ -37,6 +37,7 @@ GITIGNORE_ENTRIES = (
     "**/*roster*.csv",
     "**/*gradebook*.csv",
     "_data/canvas/*submissions*.json",
+    "dauber/logs/gradebook/",
 )
 CREDENTIAL_KEYS = {"canvas_api_key_command", "canvas_base_url"}
 TERM_RE = re.compile(r"^(Spring|Summer|Fall|Winter)\s+(\d{4})$", re.IGNORECASE)
@@ -251,8 +252,11 @@ def cmd_plan(args: argparse.Namespace, *, write: bool) -> None:
         path.write_text(existing + block, encoding="utf-8")
         changed.append("gitignore")
 
-    log = root / "dauber" / "setup-log.jsonl"
+    log = root / "dauber" / "logs" / "setup.jsonl"
     log.parent.mkdir(parents=True, exist_ok=True)
+    legacy = root / "dauber" / "setup-log.jsonl"  # pre-0.1.18 location
+    if legacy.is_file() and not log.exists():
+        legacy.rename(log)
     record = {
         "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "course": course["id"],

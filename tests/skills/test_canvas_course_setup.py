@@ -100,7 +100,9 @@ def test_apply_writes_config_via_dauber_and_gitignore(stub_env, run_skill_script
     assert "# dauber (canvas-course-setup)" in gi
     assert ".claude/assessments/" in gi
     assert "_evaluaciones/entregas/" in gi
-    log = json.loads((repo / "dauber" / "setup-log.jsonl").read_text().splitlines()[-1])
+    log = json.loads(
+        (repo / "dauber" / "logs" / "setup.jsonl").read_text().splitlines()[-1]
+    )
     assert log["course"] == 90001
     assert "gitignore" in log["changed"]
 
@@ -149,3 +151,34 @@ def test_links_reports_stale_course_ids(stub_env, run_skill_script, repo):
     assert "2 link(s) point to other courses" in r.stdout
     assert "83356" in r.stdout
     assert stub_env.calls() == []
+
+
+def test_apply_ignores_gradebook_logs_but_not_other_logs(
+    stub_env, run_skill_script, repo
+):
+    _canvas(stub_env)
+    stub_env.respond("config init", {})
+    r = run_skill_script(
+        SKILL, SCRIPT, "apply", "--course", "90001", "--confirm", "WRITE", cwd=repo
+    )
+    assert r.returncode == 0, r.stderr
+    lines = (repo / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "dauber/logs/gradebook/" in lines
+    assert "dauber/logs/" not in lines  # other audit logs are meant to be committed
+
+
+def test_legacy_setup_log_is_moved(stub_env, run_skill_script, repo):
+    _canvas(stub_env)
+    stub_env.respond("config init", {})
+    (repo / "dauber").mkdir()
+    (repo / "dauber" / "setup-log.jsonl").write_text(
+        '{"course": 1}\n', encoding="utf-8"
+    )
+    r = run_skill_script(
+        SKILL, SCRIPT, "apply", "--course", "90001", "--confirm", "WRITE", cwd=repo
+    )
+    assert r.returncode == 0, r.stderr
+    assert not (repo / "dauber" / "setup-log.jsonl").exists()
+    lines = (repo / "dauber" / "logs" / "setup.jsonl").read_text("utf-8").splitlines()
+    assert json.loads(lines[0]) == {"course": 1}
+    assert json.loads(lines[-1])["course"] == 90001

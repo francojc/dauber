@@ -79,7 +79,7 @@ def test_publish_uses_message_file_and_logs(stub_env, run_skill_script, course):
     assert "--delayed-post-at" not in create["argv"]
     assert create["argv"][create["argv"].index("--course") + 1] == "23788"
 
-    log = (course / "_anuncios" / ".canvas-announcements.jsonl").read_text("utf-8")
+    log = (course / "dauber" / "logs" / "announcements.jsonl").read_text("utf-8")
     record = json.loads(log.splitlines()[-1])
     assert record["id"] == 501
     assert record["post_at"] is None
@@ -105,7 +105,7 @@ def test_publish_scheduled(stub_env, run_skill_script, course):
     assert argv[argv.index("--delayed-post-at") + 1] == FUTURE
     assert argv[argv.index("--lock-at") + 1] == "2099-01-12T08:00:00-05:00"
     record = json.loads(
-        (course / "_anuncios" / ".canvas-announcements.jsonl").read_text("utf-8")
+        (course / "dauber" / "logs" / "announcements.jsonl").read_text("utf-8")
     )
     assert record["post_at"] == "2099-01-05T13:00:00Z"
 
@@ -183,7 +183,7 @@ def test_publish_failure_reports_last_stderr_line(stub_env, run_skill_script, co
     )  # fmt: skip
     assert r.returncode == 2
     assert "Canvas base URL not set" in r.stderr
-    assert not (course / "_anuncios" / ".canvas-announcements.jsonl").exists()
+    assert not (course / "dauber" / "logs" / "announcements.jsonl").exists()
 
 
 def test_past_dated_source_warns(stub_env, run_skill_script, course):
@@ -192,3 +192,43 @@ def test_past_dated_source_warns(stub_env, run_skill_script, course):
     r = run_skill_script(SKILL, SCRIPT, str(src), cwd=course)
     assert r.returncode == 0
     assert "before today" in r.stdout
+
+
+def test_legacy_announcement_log_still_flags_prior_publish(
+    stub_env, run_skill_script, course
+):
+    src = _source(course)
+    (course / "_anuncios" / ".canvas-announcements.jsonl").write_text(
+        json.dumps({"source": src.name, "published_at": "2026-12-01T09:00:00-05:00",
+                    "id": 7, "sha": "old"}) + "\n",
+        encoding="utf-8",
+    )  # fmt: skip
+    r = run_skill_script(SKILL, SCRIPT, str(src), cwd=course)
+    assert r.returncode == 0, r.stderr
+    assert "already published from this file on 2026-12-01" in r.stdout
+    assert not (course / "dauber" / "logs").exists()  # preview writes nothing
+
+
+def test_publish_migrates_legacy_log(stub_env, run_skill_script, course):
+    src = _source(course)
+    legacy = course / "_anuncios" / ".canvas-announcements.jsonl"
+    legacy.write_text(
+        json.dumps({"source": "2098-01-01-vieja.md", "id": 1, "sha": "a"}) + "\n",
+        encoding="utf-8",
+    )
+    stub_env.respond("discussions list", [])
+    stub_env.respond("discussions create", _created())
+    r = run_skill_script(
+        SKILL, SCRIPT, str(src), "--publish", "--confirm", "PUBLISH", cwd=course
+    )
+    assert r.returncode == 0, r.stderr
+    lines = [
+        json.loads(x)
+        for x in (course / "dauber" / "logs" / "announcements.jsonl")
+        .read_text("utf-8")
+        .splitlines()
+    ]
+    assert "migrated_from" in lines[0]
+    assert lines[1]["source"] == "_anuncios/2098-01-01-vieja.md"
+    assert lines[-1]["source"] == "_anuncios/2099-01-05-semana.md"
+    assert legacy.exists()

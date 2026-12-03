@@ -44,7 +44,8 @@ LOCAL_IMAGE_RE = re.compile(
     r"(?:!\[[^\]]*\]\(|<img[^>]+src=[\"'])(?!https?://)([^)\"'\s]+)"
 )
 TAG_RE = re.compile(r"<[^>]+>")
-LOG_NAME = ".canvas-pages.jsonl"
+LEGACY_LOG = ".canvas-pages.jsonl"
+LOG_FILE = "pages.jsonl"
 
 
 def fail(message: str) -> NoReturn:
@@ -189,7 +190,31 @@ def write_page(args: list[str], html: str) -> dict:
 # --------------------------------------------------------------------------- log
 
 
-def read_log(path: Path) -> list[dict]:
+# --------------------------------------------------------------------------- logs
+# Audit logs live in <project>/dauber/logs/ (one file per skill). Records are
+# keyed by the source path relative to the project root. A legacy log next to
+# the source (pre-0.1.18) is merged in memory when reading and copied into the
+# new log, once, on the first write.
+
+LOG_DIR = Path("dauber") / "logs"
+
+
+def find_root(start: Path) -> Path:
+    """Project root: nearest ancestor with dauber/config.toml, else *start*."""
+    for d in [start, *start.parents]:
+        if (d / "dauber" / "config.toml").is_file():
+            return d
+    return start
+
+
+def source_key(path: Path, root: Path) -> str:
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return path.name
+
+
+def _read_jsonl(path: Path) -> list[dict]:
     if not path.is_file():
         return []
     out = []
@@ -201,9 +226,45 @@ def read_log(path: Path) -> list[dict]:
     return out
 
 
-def append_log(path: Path, record: dict) -> None:
+def _legacy_records(root: Path, source: Path, legacy_name: str, current: list[dict]):
+    """Return (marker, converted records) when an unmigrated legacy log exists."""
+    legacy = source.parent / legacy_name
+    if not legacy.is_file():
+        return None, []
+    marker_key = source_key(legacy, root)
+    if any(r.get("migrated_from") == marker_key for r in current):
+        return None, []
+    converted = []
+    for rec in _read_jsonl(legacy):
+        rec = dict(rec)
+        if "source" in rec:
+            rec["source"] = source_key(source.parent / str(rec["source"]), root)
+        converted.append(rec)
+    marker = {
+        "migrated_from": marker_key,
+        "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+    }
+    return marker, converted
+
+
+def read_records(root: Path, name: str, source: Path, legacy_name: str) -> list[dict]:
+    current = _read_jsonl(root / LOG_DIR / name)
+    _, converted = _legacy_records(root, source, legacy_name, current)
+    return converted + current
+
+
+def append_record(
+    root: Path, name: str, source: Path, legacy_name: str, record: dict
+) -> Path:
+    path = root / LOG_DIR / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    marker, converted = _legacy_records(root, source, legacy_name, _read_jsonl(path))
     with path.open("a", encoding="utf-8") as fh:
+        if marker is not None:
+            for rec in [marker, *converted]:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
         fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    return path
 
 
 # --------------------------------------------------------------------------- main
@@ -241,9 +302,11 @@ def main() -> None:
     if args.html_out:
         args.html_out.write_text(html, encoding="utf-8")
     sha = digest(title, html)
-    log_path = source.parent / LOG_NAME
+    root = find_root(source.parent)
+    skey = source_key(source, root)
     logged = [
-        r for r in read_log(log_path) if r.get("source") == source.name and str(r.get("course")) == course
+        r for r in read_records(root, LOG_FILE, source, LEGACY_LOG)
+        if r.get("source") == skey and str(r.get("course")) == course
     ]  # fmt: skip
 
     warnings: list[str] = []
@@ -367,9 +430,9 @@ def main() -> None:
 
     adopted = bool(args.adopt) and not logged
     if action != "NONE" or args.module or adopted:
-        append_log(log_path, {
+        log_path = append_record(root, LOG_FILE, source, LEGACY_LOG, {
             "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
-            "source": source.name,
+            "source": skey,
             "course": course,
             "action": "adopt" if adopted and action == "NONE" else action.split()[0].lower(),
             "page_id": result.get("page_id"),

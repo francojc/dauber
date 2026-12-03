@@ -40,7 +40,7 @@ All front matter keys are optional; unknown keys are rejected. Dates must satisf
 
 ## Identity
 
-`.canvas-assignments.jsonl` next to the source maps each file to its assignment ID. Later runs update that assignment. An unlogged file whose name already exists in Canvas is refused with an `--adopt ID` hint. Commit the log with the sources.
+`dauber/logs/assignments.jsonl` (project root) maps each source path to its assignment ID; a pre-0.1.18 `.canvas-assignments.jsonl` next to the source is imported on the first write. Later runs update that assignment. An unlogged file whose name already exists in Canvas is refused with an `--adopt ID` hint. Commit the log.
 
 ## Workflow
 

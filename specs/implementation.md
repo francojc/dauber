@@ -1,7 +1,7 @@
 # Development Implementation Details
 
 **Project:** dauber
-**Status:** v0.1.17 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
+**Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
 **Last Updated:** 2026-12-03
 
 ## Architecture
@@ -673,6 +673,7 @@ Announcement CLI operations:
 | 2026-12-03 | `discussions show` adds `message_html` rather than a `--raw` flag | Additive field, no output-mode switch; skills get both forms from one call | `--raw` flag (another option to remember; changes the meaning of `message`) |
 | 2026-12-03 | `update_discussion` resends current `published` on any date edit | Verified live (sandbox 23788): a PUT carrying `lock_at` (set or null) or `delayed_post_at: null` without `published` flips a draft topic to published. One extra GET is cheaper than an accidental student-visible post. | Document the quirk only (agents would miss it); always send `published` (needs the current state anyway) |
 | 2026-12-03 | Announcements staged with `--delayed-post-at`, not drafts | Verified live: Canvas rejects `published=false` on announcements ("cannot be set to draft state because it is an announcement"). A future `delayed_post_at` is the only way to prepare one without notifying students. | Create as discussion then convert (not supported by API) |
+| 2026-12-03 | Audit logs in `dauber/logs/` (one folder per course repo), records keyed by project-relative source path; `gradebook/` subfolder gitignored | User decision. A shared folder needs path keys (name-only matching let same-named files collide); grades per user ID are student records and must stay out of git while the other logs are worth committing. Legacy logs are merged on read and copied on first write so a preview never writes. | Log next to each source (scatters files, name collisions); one log for everything (mixes committable and non-committable records); a shared helper module (skills install as independent directories) |
 | 2026-12-03 | Gradebook sync applies only a user-approved plan id (hash of inputs + Canvas state + change list) | One mechanism covers approval binding and drift detection; the agent cannot apply a plan the user did not see | Separate drift check per cell (spa282 approach; misses CSV/map edits between review and apply); interactive confirmation (does not work in agent shells) |
 | 2026-12-03 | `rubrics attach` uses POST `/rubric_associations` (form data) and requires Canvas to echo the association | Verified live: the former PUT `/rubrics/:id` with a JSON `rubric_association` body returned 200 and changed nothing. Mocked tests had asserted the request shape, not the effect | Keep PUT with form data (undocumented for creating associations) |
 | 2026-12-03 | Assignment spec as TOML front matter (`+++`) | `tomllib` is stdlib; YAML would add a dependency to every course repo's skill run | YAML front matter (PyYAML needed); sidecar spec files (two files per assignment) |

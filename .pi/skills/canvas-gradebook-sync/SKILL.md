@@ -19,7 +19,7 @@ External CSV + map → dry run (counts, per-assignment table, plan id) → user 
 - **FERPA:** the CSV and roster contain student emails and names.
   - Keep them out of git; the `canvas-course-setup` skill adds `**/*gradebook*.csv`.
   - Do not paste rows into chat.
-  - Script output and logs use Canvas user IDs only.
+  - Script output and logs use Canvas user IDs only. Logs go to `dauber/logs/gradebook/sync-<time>.jsonl`, which holds grades per user ID: keep it out of git (the `canvas-course-setup` skill gitignores it; verify with `git check-ignore`).
   - Do not send the CSV to external services.
 - The Student View test student is excluded unless the map sets `include_test_student = true`.
 

@@ -61,7 +61,7 @@ Every Canvas mutation follows the same five steps. No exceptions for “small”
 2. **Preview.** Show the user the target course, the object (new vs. existing ID), and the exact payload. For bulk changes, show a diff table (current → proposed).
 3. **Approval.** Wait for explicit approval of *that* preview. Approval of an earlier draft does not carry over to edited content; regenerate and re-preview after any change.
 4. **Execute** with the guard the workflow defines (`--confirm …` for helper scripts, `--confirm` for `assess submit`). Guards are mechanical safety nets, not a substitute for user approval.
-5. **Report** the Canvas response (IDs, published state) and, for bulk writes, keep an audit log file next to the source.
+5. **Report** the Canvas response (IDs, published state) and keep the audit record in the project's shared log folder (see *Audit logs* below).
 
 Further rules:
 
@@ -98,3 +98,17 @@ Further rules:
 ## 8. Project-specific context
 
 Course repos may keep their own notes (IDs, rubric criterion order, folder layout) in `AGENTS.md`, READMEs, or a local `.pi/skills/`. Read them; they take precedence over generic defaults here but never over the safety rules in sections 2, 4, and 7.
+
+## 9. Audit logs
+
+Workflow skills append JSONL audit records to **`dauber/logs/`** in the project root (the directory holding `dauber/config.toml`):
+
+| File | Written by | Commit? |
+|---|---|---|
+| `announcements.jsonl` | `canvas-announcements` | yes |
+| `pages.jsonl` | `canvas-pages` (also the source → page map) | yes |
+| `assignments.jsonl` | `canvas-assignments` (also the source → assignment map) | yes |
+| `setup.jsonl` | `canvas-course-setup` | yes |
+| `gradebook/sync-<time>.jsonl` | `canvas-gradebook-sync` | **no** – grades and Canvas user IDs are student records; `canvas-course-setup` gitignores this folder |
+
+Records are keyed by the source file's path relative to the project root, so same-named files in different folders do not collide. Logs written next to a source file by dauber ≤ 0.1.17 (`.canvas-*.jsonl`) are read automatically and copied into the new log on the first write; the old file is left in place and can be deleted. Previews never write logs.

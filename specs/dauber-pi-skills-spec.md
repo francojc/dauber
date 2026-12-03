@@ -97,7 +97,7 @@ Helper behaviour:
 - `--check-remote` runs a read-only `discussions list --announcements` and flags same-title announcements.
 - Warnings: local images, past-dated source, prior publish of this file (from the log, with same/different content hash).
 - `--publish` requires `--confirm PUBLISH`, checked **before** any Canvas call. It stops on a local or remote duplicate unless `--allow-duplicate` is passed. `--pinned` is optional.
-- Success appends `{published_at, source, course, title, sha, id, published}` to `<dir>/.canvas-announcements.jsonl`.
+- Success appends `{published_at, source, course, title, sha, id, published, post_at, lock_at, html_url}` to `dauber/logs/announcements.jsonl` (v0.1.18; before that `<dir>/.canvas-announcements.jsonl`).
 - Verified with a stub `dauber` on PATH: guard ordering, duplicate block, log write. **Not yet run against live Canvas.**
 
 ### Docs updated
@@ -164,7 +164,7 @@ Per-skill notes:
   - `body` on GET has the same theme `<link>` prefix as discussions; compare by containment.
   - Missing slug → 404.
 - **S3 `canvas-pages` (implemented 2026-12-03):**
-  - Identity = `page_id` + current slug in `.canvas-pages.jsonl` (per source file and course). The script GETs the logged slug first, so Canvas-side renames are followed.
+  - Identity = `page_id` + current slug in `dauber/logs/pages.jsonl` (per source path and course; v0.1.18). The script GETs the logged slug first, so Canvas-side renames are followed.
   - Unlogged file whose title already exists in Canvas → refuse with `--adopt SLUG` hint (never a silent `-2` duplicate). Adopting logs the mapping even when the body is unchanged.
   - Preview: CREATE shows HTML; UPDATE shows a text diff (`pages show` stripped `body`, so `body_html` was added). Unchanged title+body → `Action: NONE`, no write.
   - Created unpublished unless `--publish`; module item added once (checked via `page_url`), unpublished.
@@ -172,19 +172,19 @@ Per-skill notes:
 - **S7 `canvas-gradebook-sync` (implemented 2026-12-03):**
   - Generalizes spa282 `dry-run.py`: TOML map (`[columns]` CSV header → assignment ID, or `match_by_name` + `column_pattern`), `rule` complete/points, `blank` skip/zero, `skip_rows`, `include_test_student`.
   - **Plan id** = hash of course, CSV, map, decrease flag, unpublished set, and the exact change list. Apply recomputes and refuses on mismatch, which covers both drift (Canvas or file changes) and the reviewed-plan contract.
-  - Decreases held unless `--allow-decrease`. Output and logs use user IDs only, with no emails or names; the per-run log is `gradebook-sync-<stamp>.jsonl` next to the CSV.
+  - Decreases held unless `--allow-decrease`. Output and logs use user IDs only, with no emails or names; the per-run log is `dauber/logs/gradebook/sync-<stamp>.jsonl` (v0.1.18; gitignored by `canvas-course-setup`).
   - Removed from the spa282 original: the `points_possible → 1` migration. Canvas-side point changes stay a separate, explicit `assignments update` step.
   - Canvas findings (live, `23788`): grading an **unpublished** assignment returns 401 `user not authorized` even with `manage_grades` (dry run now reports a BLOCKER; apply refuses). The Student View test student has no email and is excluded by default. The instructor's own student enrollment can be graded once the assignment is published.
 - **S8 `canvas-assignments` (implemented 2026-12-03):**
   - Spec = TOML front matter between `+++` (stdlib `tomllib`; no YAML dependency): `points`, `group` (name or ID), `unlock`/`due`/`lock` (ISO with offset, ordered), `types`, `rubric`, `publish`, `name`. Unknown keys rejected.
-  - Identity = assignment ID in `.canvas-assignments.jsonl`; same-name unlogged → refuse with `--adopt ID`.
+  - Identity = assignment ID in `dauber/logs/assignments.jsonl`; same-name unlogged → refuse with `--adopt ID`.
   - Preview lists field-by-field changes plus a description text diff; unchanged → `Action: NONE`.
   - New CLI: `--description[-file]`, `--group` (validated), `update --types`, `assignments groups`, `description_html`.
   - Canvas findings (live, `23788`): unknown `assignment_group_id` silently ignored; **`rubrics attach` was broken** (PUT `/rubrics/:id` JSON → 200, no association) – fixed to POST `/rubric_associations` form data with confirmation; attaching a grading rubric resets points to the rubric total (skill warns on mismatch); unpublished assignments stay unpublished on date/group edits.
 - **S10 `canvas-course-setup` (implemented 2026-12-03):**
   - New CLI: `config init --no-input --set KEY=VALUE` (rejects unknown and global-only keys). The helper `scripts/setup_course.py` derives id/code/title/term/year from Canvas and calls it after `apply --confirm WRITE`.
   - `_env.sh` template dropped: the credential command made it unnecessary. The skill sends users to `dauber config global` for credentials instead.
-  - `.gitignore` entries appended under a marker comment, idempotent; audit in `dauber/setup-log.jsonl`.
+  - `.gitignore` entries appended under a marker comment, idempotent; audit in `dauber/logs/setup.jsonl` (v0.1.18).
   - `links` subcommand reports Canvas URLs pointing at another course ID; fixing item IDs stays a user conversation (they differ between course copies).
   - Found while testing: `courses enrollments` reported one role per user and hid the Student View test student. Fixed: `roles`, `is_student`, `is_test_student` fields; `include[]=test_student`.
 
@@ -210,6 +210,26 @@ Per-skill notes:
 
 Done (2026-12-03): `announcement.py` writes HTML to a temp file and passes `--message-file`; `--post-at WHEN` (ISO with offset or `filename@HH:MM`) and `--lock-at` schedule the post. Verified live in `23788`: a delayed announcement is absent from the student view until its time. Canvas quirks: `posted_at` is set at creation even when delayed (duplicate labels prefer `delayed_post_at`); announcements cannot be drafts.
 
+## Audit logs (v0.1.18)
+
+Decided 2026-12-03 (user): a separate logs folder, one per course repo.
+
+```text
+dauber/logs/
+├── announcements.jsonl    # commit
+├── pages.jsonl            # commit – also the source → page map
+├── assignments.jsonl      # commit – also the source → assignment map
+├── setup.jsonl            # commit
+└── gradebook/             # gitignored: grades per Canvas user ID are student records
+    └── sync-<timestamp>.jsonl
+```
+
+- Project root = nearest ancestor of the source (or CSV) holding `dauber/config.toml`; without one, the source's own directory.
+- `source` in records is the path relative to the project root (POSIX). Before, `canvas-pages` and `canvas-assignments` matched on file name, so two `guia.md` files in different folders shared one page; tests cover the collision.
+- Migration without surprises: reads merge a legacy `.canvas-*.jsonl` next to the source in memory (converted keys); the first write copies it into the new log behind a `{"migrated_from": …}` marker. Previews never write; legacy files are never deleted.
+- `context.py` reports the folder and warns when `gradebook/` exists but is not ignored (uses `git check-ignore`).
+- Each script carries its own small copy of the log helpers (skills install as independent directories, so no shared module).
+
 ## Follow-ups found during batch 2
 
 - `commands install` only adds. After 0.1.17 the replaced legacy skills (`course-setup`, `content-publish`, `assignments-create`) lingered in `~/.pi/agent/skills/` until deleted by hand. Options for v0.2.0: write a manifest of installed skills and remove the ones a release dropped, or print a warning listing them.
@@ -219,5 +239,6 @@ Done (2026-12-03): `announcement.py` writes HTML to a temp file and passes `--me
 
 1. **Release mapping (resolved 2026-12-03):** v0.1.16 = packaging fix + batch 1; v0.1.17 = credential command + announcement CLI ops + small CLI fixes + batch 2 and its CLI gaps (revised 2026-12-03: batch 2 folded into v0.1.17; developed on `feat/credential-command`, draft PR); v0.2.0 = batch 3 + legacy removal + Claude adapter decision.
 2. **Claude Code adapters (v0.2.0):** Claude Code now reads Agent Skills from `.claude/skills/<name>/SKILL.md`, the same format. Option A: install the same skill directories to `.claude/skills/` and retire `.claude/commands/`. Option B: keep generating slash commands. A removes the duplicate-source problem outright. `<skill-dir>` path references in skill text work in both.
+   - **Recommendation (2026-12-03, not yet decided):** Option A. Claude Code docs (code.claude.com/docs/en/skills) say custom commands "have been merged into skills", discover `.claude/skills/<name>/SKILL.md` (and `~/.claude/skills/`), let skills bundle scripts, and provide `${CLAUDE_SKILL_DIR}`; a skill beats a same-named command. It does not read `.agents/skills/`. Keep `.pi/skills/` canonical and add `dauber commands install --claude` that copies the same directories. Verify in a real Claude Code session before deciding: (1) whether our `<skill-dir>` placeholder resolves (else rewrite it to `${CLAUDE_SKILL_DIR}` at install); (2) that "read the `dauber` skill first" loads reliably. Today `.claude/commands/` has only the 11 older commands and none of the `canvas-*` workflows.
 3. **Skill-script tests (resolved 2026-12-03):** `tests/skills/` runs each helper as a subprocess with stub `dauber`/`pandoc` on PATH (`conftest.py`: `stub_env.respond("<group> <cmd>", json)`, `stub_env.calls()` records argv and `--message-file` content). CI lints `.pi/skills/`. Every batch-2 script ships with a test module.
-4. **Audit log location:** next to the source (current) or a single `dauber/logs/` per course repo?
+4. **Audit log location (resolved 2026-12-03, shipped v0.1.18):** one `dauber/logs/` per course repo; see *Audit logs* below.
