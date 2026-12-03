@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Optional
 
 from dateutil.parser import isoparse
@@ -10,9 +11,11 @@ import typer
 from dauber.cli._async import async_command
 from dauber.cli._config_defaults import resolve_course
 from dauber.cli._context import get_context
+from dauber.cli._files import read_body
 from dauber.cli._output import format_output
 from dauber.services import CanvasError
 from dauber.services.assignments import (
+    list_assignment_groups,
     create_assignment,
     get_assignment,
     list_assignments,
@@ -109,6 +112,29 @@ async def assignments_list(
     )
 
 
+@assignments_app.command("groups")
+@async_command
+async def assignments_groups(
+    ctx: typer.Context,
+    course: Optional[str] = typer.Option(
+        None, "--course", "-c", help="Course code or numeric ID. Falls back to config."
+    ),
+) -> None:
+    """List assignment groups (IDs for --group)."""
+    course = resolve_course(course)
+    ectx = get_context(ctx.obj)
+    fmt = ctx.obj["format"]
+    try:
+        course_id = await ectx.cache.resolve(course)
+        data = await list_assignment_groups(ectx.client, course_id)
+    except CanvasError as exc:
+        typer.echo(exc.message, err=True)
+        raise typer.Exit(1)
+    finally:
+        await ectx.close()
+    format_output(data, fmt, headers=["id", "name", "group_weight", "position"])
+
+
 @assignments_app.command("show")
 @async_command
 async def assignments_show(
@@ -155,8 +181,27 @@ async def assignments_create(
         help="Comma-separated submission types.",
     ),
     publish: bool = typer.Option(False, "--publish", help="Publish immediately."),
+    description: Optional[str] = typer.Option(
+        None, "--description", help="Description (HTML)."
+    ),
+    description_file: Optional[Path] = typer.Option(
+        None,
+        "--description-file",
+        help="Read the description (HTML) from a UTF-8 file. Avoids shell quoting.",
+    ),
+    group: Optional[int] = typer.Option(
+        None,
+        "--group",
+        help="Assignment group ID (see `assignments groups`; validated).",
+    ),
 ) -> None:
     """Create a new assignment."""
+    desc = read_body(
+        description,
+        description_file,
+        inline_flag="--description",
+        file_flag="--description-file",
+    )
     _validate_availability_dates(unlock_at, due, lock_at)
     course = resolve_course(course)
     ectx = get_context(ctx.obj)
@@ -174,6 +219,8 @@ async def assignments_create(
             lock_at=lock_at,
             submission_types=sub_types,
             published=publish,
+            description=desc,
+            assignment_group_id=group,
         )
     except CanvasError as exc:
         typer.echo(exc.message, err=True)
@@ -210,8 +257,30 @@ async def assignments_update(
     publish: Optional[bool] = typer.Option(
         None, "--publish/--unpublish", help="Publish or unpublish."
     ),
+    description: Optional[str] = typer.Option(
+        None, "--description", help="Description (HTML)."
+    ),
+    description_file: Optional[Path] = typer.Option(
+        None,
+        "--description-file",
+        help="Read the description (HTML) from a UTF-8 file. Avoids shell quoting.",
+    ),
+    group: Optional[int] = typer.Option(
+        None,
+        "--group",
+        help="Assignment group ID (see `assignments groups`; validated).",
+    ),
+    types: Optional[str] = typer.Option(
+        None, "--types", help="Comma-separated submission types (replaces)."
+    ),
 ) -> None:
     """Update an existing assignment."""
+    desc = read_body(
+        description,
+        description_file,
+        inline_flag="--description",
+        file_flag="--description-file",
+    )
     _validate_availability_dates(unlock_at, due, lock_at)
     _validate_clear_flags(
         unlock_at,
@@ -239,6 +308,11 @@ async def assignments_update(
             clear_due_at=clear_due_at,
             clear_lock_at=clear_lock_at,
             published=publish,
+            description=desc,
+            assignment_group_id=group,
+            submission_types=(
+                [t.strip() for t in types.split(",") if t.strip()] if types else None
+            ),
         )
     except CanvasError as exc:
         typer.echo(exc.message, err=True)

@@ -326,3 +326,85 @@ async def test_update_assignment_no_fields():
     client = AsyncMock(spec=CanvasClient)
     with pytest.raises(CanvasError, match="No fields to update"):
         await update_assignment(client, "1", "101")
+
+
+# -- v0.1.17: description, assignment group, raw HTML, identity --
+
+_GROUPS = [
+    {"id": 12246, "name": "Assignments", "group_weight": 0.0},
+    {"id": 16942, "name": "Discussions", "group_weight": 0.0},
+]
+_CANVAS_ASSIGNMENT = {
+    "id": 742646,
+    "name": "Tarea",
+    "description": "<link x><p>Instrucciones <strong>uno</strong></p>",
+    "assignment_group_id": 16942,
+    "published": False,
+    "points_possible": 10.0,
+    "due_at": None,
+    "unlock_at": None,
+    "lock_at": None,
+    "submission_types": ["online_text_entry"],
+    "html_url": "https://canvas.test/courses/1/assignments/742646",
+}
+
+
+async def test_get_assignment_includes_description_html_and_url(client):
+    client.request.return_value = _CANVAS_ASSIGNMENT
+    client.get_paginated.return_value = _GROUPS
+    a = await get_assignment(client, "1", "742646")
+    assert a["description"] == "Instrucciones uno"
+    assert "<strong>uno</strong>" in a["description_html"]
+    assert a["html_url"].endswith("/742646")
+    assert a["assignment_group_name"] == "Discussions"
+
+
+async def test_create_assignment_sends_description_and_group(client):
+    client.get_paginated.return_value = _GROUPS
+    client.request.return_value = _CANVAS_ASSIGNMENT
+    result = await create_assignment(
+        client,
+        "1",
+        "Tarea",
+        description="<p>x</p>",
+        assignment_group_id=16942,
+    )
+    sent = client.request.call_args.kwargs["data"]["assignment"]
+    assert sent["description"] == "<p>x</p>"
+    assert sent["assignment_group_id"] == 16942
+    assert result["assignment_group_id"] == 16942
+    assert result["html_url"].endswith("/742646")
+
+
+async def test_create_assignment_rejects_unknown_group(client):
+    """Canvas silently ignores unknown group IDs (verified live); refuse."""
+    client.get_paginated.return_value = _GROUPS
+    with pytest.raises(CanvasError, match="assignment group 999"):
+        await create_assignment(client, "1", "Tarea", assignment_group_id=999)
+    client.request.assert_not_called()
+
+
+async def test_update_assignment_rejects_unknown_group(client):
+    client.get_paginated.return_value = _GROUPS
+    with pytest.raises(CanvasError, match="Discussions"):
+        await update_assignment(client, "1", "5", assignment_group_id=999)
+    client.request.assert_not_called()
+
+
+async def test_update_assignment_description_skips_group_lookup(client):
+    client.request.return_value = _CANVAS_ASSIGNMENT
+    await update_assignment(client, "1", "5", description="<p>y</p>")
+    client.get_paginated.assert_not_called()
+    sent = client.request.call_args.kwargs["data"]["assignment"]
+    assert sent == {"description": "<p>y</p>"}
+
+
+async def test_list_assignment_groups(client):
+    from dauber.services.assignments import list_assignment_groups
+
+    client.get_paginated.return_value = [
+        {"id": 12246, "name": "Tareas", "group_weight": 40, "position": 1,
+         "rules": {}},
+    ]  # fmt: skip
+    [g] = await list_assignment_groups(client, "1")
+    assert g == {"id": 12246, "name": "Tareas", "group_weight": 40.0, "position": 1}

@@ -256,18 +256,23 @@ async def attach_rubric(
     Raises:
         CanvasError: On HTTP errors from the Canvas API.
     """
+    # POST /rubric_associations with bracket-notation form data. The former
+    # PUT /rubrics/:id with a JSON body returned 200 but created no
+    # association (verified live in sandbox 23788, 2026-12-03).
     try:
-        await client.request(
-            "put",
-            f"/courses/{course_id}/rubrics/{rubric_id}",
-            data={
-                "rubric_association": {
-                    "association_id": assignment_id,
-                    "association_type": "Assignment",
-                    "use_for_grading": use_for_grading,
-                    "purpose": "grading",
-                }
-            },
+        response = await client.request(
+            "post",
+            f"/courses/{course_id}/rubric_associations",
+            form_data=[
+                ("rubric_association[rubric_id]", str(rubric_id)),
+                ("rubric_association[association_id]", str(assignment_id)),
+                ("rubric_association[association_type]", "Assignment"),
+                (
+                    "rubric_association[use_for_grading]",
+                    "true" if use_for_grading else "false",
+                ),
+                ("rubric_association[purpose]", "grading"),
+            ],
         )
     except httpx.HTTPStatusError as exc:
         raise CanvasError(
@@ -276,11 +281,19 @@ async def attach_rubric(
             status_code=exc.response.status_code,
         ) from exc
 
+    assoc = (response or {}).get("rubric_association") or {}
+    if str(assoc.get("association_id")) != str(assignment_id):
+        raise CanvasError(
+            f"Canvas did not confirm attaching rubric {rubric_id} to assignment "
+            f"{assignment_id}; check the IDs and the assignment in Canvas."
+        )
+
     return {
-        "rubric_id": rubric_id,
-        "assignment_id": assignment_id,
-        "use_for_grading": use_for_grading,
-        "purpose": "grading",
+        "rubric_id": assoc.get("rubric_id", rubric_id),
+        "assignment_id": assoc.get("association_id"),
+        "association_id": assoc.get("id"),
+        "use_for_grading": assoc.get("use_for_grading", use_for_grading),
+        "purpose": assoc.get("purpose", "grading"),
     }
 
 

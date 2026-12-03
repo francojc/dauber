@@ -77,6 +77,49 @@ def _assignment_group_fields(
     }
 
 
+async def list_assignment_groups(
+    client: CanvasClient,
+    course_id: str,
+) -> list[dict[str, Any]]:
+    """List a course's assignment groups (including empty ones)."""
+    groups = await _get_assignment_group_lookup(client, course_id)
+    return [
+        {
+            "id": g["id"],
+            "name": g.get("name", ""),
+            "group_weight": float(g.get("group_weight") or 0),
+            "position": g.get("position"),
+        }
+        for g in sorted(groups.values(), key=lambda g: g.get("position") or 0)
+    ]
+
+
+async def _require_group(client: CanvasClient, course_id: str, group_id: int) -> None:
+    """Canvas silently ignores unknown assignment_group_id; refuse instead."""
+    groups = await _get_assignment_group_lookup(client, course_id)
+    if group_id not in groups:
+        known = ", ".join(f"{g['id']} ({g.get('name', '')})" for g in groups.values())
+        raise CanvasError(
+            f"Unknown assignment group {group_id} in course {course_id}. "
+            f"Known groups: {known}."
+        )
+
+
+def _project_written(a: dict[str, Any]) -> dict[str, Any]:
+    """Projection for create/update responses."""
+    return {
+        "id": a["id"],
+        "name": a.get("name", ""),
+        "assignment_group_id": a.get("assignment_group_id"),
+        "unlock_at": a.get("unlock_at", ""),
+        "due_at": a.get("due_at", ""),
+        "lock_at": a.get("lock_at", ""),
+        "points_possible": a.get("points_possible", ""),
+        "published": a.get("published", False),
+        "html_url": a.get("html_url", ""),
+    }
+
+
 async def list_assignments(
     client: CanvasClient,
     course_id: str,
@@ -142,6 +185,8 @@ async def get_assignment(
         "name": a.get("name", ""),
         **_assignment_group_fields(a, groups),
         "description": _strip_html(a.get("description", "") or ""),
+        "description_html": a.get("description", "") or "",
+        "html_url": a.get("html_url", ""),
         "unlock_at": a.get("unlock_at", ""),
         "due_at": a.get("due_at", ""),
         "lock_at": a.get("lock_at", ""),
@@ -164,8 +209,16 @@ async def create_assignment(
     lock_at: str | None = None,
     submission_types: list[str] | None = None,
     published: bool = False,
+    description: str | None = None,
+    assignment_group_id: int | None = None,
 ) -> dict[str, Any]:
-    """Create a new assignment in a course."""
+    """Create a new assignment in a course.
+
+    ``description`` is HTML. ``assignment_group_id`` is validated against the
+    course's groups first, because Canvas silently ignores unknown IDs.
+    """
+    if assignment_group_id is not None:
+        await _require_group(client, course_id, assignment_group_id)
     payload: dict[str, Any] = {
         "name": name,
         "published": published,
@@ -180,6 +233,10 @@ async def create_assignment(
         payload["lock_at"] = lock_at
     if submission_types is not None:
         payload["submission_types"] = submission_types
+    if description is not None:
+        payload["description"] = description
+    if assignment_group_id is not None:
+        payload["assignment_group_id"] = assignment_group_id
 
     try:
         a = await client.request(
@@ -193,15 +250,7 @@ async def create_assignment(
             status_code=exc.response.status_code,
         ) from exc
 
-    return {
-        "id": a["id"],
-        "name": a.get("name", ""),
-        "unlock_at": a.get("unlock_at", ""),
-        "due_at": a.get("due_at", ""),
-        "lock_at": a.get("lock_at", ""),
-        "points_possible": a.get("points_possible", ""),
-        "published": a.get("published", False),
-    }
+    return _project_written(a)
 
 
 async def update_assignment(
@@ -225,6 +274,8 @@ async def update_assignment(
             payload[field] = None
     if not payload:
         raise CanvasError("No fields to update.")
+    if isinstance(payload.get("assignment_group_id"), int):
+        await _require_group(client, course_id, payload["assignment_group_id"])
 
     try:
         a = await client.request(
@@ -238,12 +289,4 @@ async def update_assignment(
             status_code=exc.response.status_code,
         ) from exc
 
-    return {
-        "id": a["id"],
-        "name": a.get("name", ""),
-        "unlock_at": a.get("unlock_at", ""),
-        "due_at": a.get("due_at", ""),
-        "lock_at": a.get("lock_at", ""),
-        "points_possible": a.get("points_possible", ""),
-        "published": a.get("published", False),
-    }
+    return _project_written(a)

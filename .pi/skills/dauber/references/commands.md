@@ -53,9 +53,10 @@ Legend: **R** read-only · **W** writes to Canvas · **W!** destructive or stude
 | Command | Kind | Notes |
 |---|---|---|
 | `assignments list` | R | |
-| `assignments show ID` | R | Includes attached rubric |
-| `assignments create NAME [--points] [--unlock-at] [--due] [--lock-at] [--types a,b] [--publish]` | W | Dates ISO 8601 with offset; validates unlock ≤ due ≤ lock |
-| `assignments update ID [--name] [--points] [--unlock-at] [--due] [--lock-at] [--clear-*] [--publish/--unpublish]` | W | |
+| `assignments groups` | R | Group IDs for `--group` |
+| `assignments show ID` | R | Includes attached rubric; `description` stripped, `description_html` raw |
+| `assignments create NAME [--points] [--unlock-at] [--due] [--lock-at] [--types a,b] [--group ID] [--description HTML \| --description-file F] [--publish]` | W | Dates ISO 8601 with offset; validates unlock ≤ due ≤ lock; group validated |
+| `assignments update ID [--name] [--points] [--unlock-at] [--due] [--lock-at] [--clear-*] [--types a,b] [--group ID] [--description HTML \| --description-file F] [--publish/--unpublish]` | W / W! | W! when the assignment has submissions (grades, deadlines) |
 
 ## Discussions and announcements
 
@@ -73,7 +74,7 @@ Legend: **R** read-only · **W** writes to Canvas · **W!** destructive or stude
 | `rubrics list` / `rubrics show ID` | R | |
 | `rubrics create --file JSON` | W | |
 | `rubrics import --csv FILE` | W | Canvas-format CSV |
-| `rubrics attach RUBRIC_ID ASSIGNMENT_ID [--use-for-grading]` | W | |
+| `rubrics attach RUBRIC_ID ASSIGNMENT_ID [--use-for-grading]` | W | With grading, Canvas sets the assignment's points to the rubric total |
 
 ## Assessment pipeline
 
