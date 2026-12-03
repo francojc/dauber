@@ -43,9 +43,9 @@ Legend: **R** read-only · **W** writes to Canvas · **W!** destructive or stude
 | Command | Kind | Notes |
 |---|---|---|
 | `pages list [--published/--unpublished] [--search] [--sort]` | R | |
-| `pages show PAGE_URL` | R | `PAGE_URL` is the slug |
-| `pages create TITLE [--body HTML] [--publish] [--front-page] [--editing-roles]` | W | Body is HTML |
-| `pages update PAGE_URL [--title] [--body HTML] [--publish/--unpublish]` | W | |
+| `pages show PAGE_URL` | R | `PAGE_URL` is the slug (old slugs redirect after renames); `body` stripped, `body_html` raw |
+| `pages create TITLE [--body HTML \| --body-file F] [--publish] [--front-page] [--editing-roles]` | W | Body is HTML; same title twice → slug `-2` (duplicate) |
+| `pages update PAGE_URL [--title] [--body HTML \| --body-file F] [--publish/--unpublish]` | W | Retitling changes the slug |
 | `pages delete PAGE_URL` | W! | Explicit user instruction only |
 
 ## Assignments

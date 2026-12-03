@@ -9,7 +9,7 @@ import typer
 from dauber.cli._async import async_command
 from dauber.cli._config_defaults import resolve_course
 from dauber.cli._context import get_context
-from dauber.cli._output import format_output
+from dauber.cli._output import OutputFormat, format_output
 from dauber.services import CanvasError
 from dauber.services.modules import (
     create_module,
@@ -211,6 +211,9 @@ async def modules_delete(
         raise typer.Exit(1)
     finally:
         await ectx.close()
+    if ctx.obj["format"] == OutputFormat.JSON:
+        format_output(data, ctx.obj["format"])
+        return
     typer.echo(f"Deleted module {data['id']}.")
 
 
@@ -385,4 +388,7 @@ async def module_items_delete(
         raise typer.Exit(1)
     finally:
         await ectx.close()
+    if ctx.obj["format"] == OutputFormat.JSON:
+        format_output(data, ctx.obj["format"])
+        return
     typer.echo(f"Deleted module item {data['id']}.")

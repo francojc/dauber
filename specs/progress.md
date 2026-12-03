@@ -451,7 +451,8 @@ Working branch: `feat/credential-command`. Spec: `specs/dauber-pi-skills-spec.md
 - [x] `canvas-announcements` helper → `--message-file` + `--post-at` / `--lock-at`; live scheduled post verified hidden from students, then deleted
 - [x] CI tests for skill helper scripts: `tests/skills/` (stub `dauber` + `pandoc` on PATH, 13 tests); CI lints `.pi/skills/`
 - [x] Batch 2: `canvas-course-setup` (+ `config init --no-input --set`; enrollments list all roles and the test student)
-- [ ] Batch 2: `canvas-pages`, `canvas-assignments`, `canvas-gradebook-sync`
+- [x] Batch 2: `canvas-pages` (+ `pages --body-file`, `body_html`; delete commands honour `--format json`)
+- [ ] Batch 2: `canvas-assignments`, `canvas-gradebook-sync`
 
 ### Medium-term Goals (Next Few Sessions)
 
