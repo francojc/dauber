@@ -4,6 +4,8 @@ import io
 import json
 import sys
 
+from click import unstyle
+
 from dauber.cli._output import OutputFormat, format_output
 
 
@@ -105,11 +107,11 @@ def test_table_renders_square_brackets_literally(capsys):
     format_output(
         [{"title": "[dauber-test] x", "n": "[bold]y[/bold]"}], OutputFormat.TABLE
     )
-    out = capsys.readouterr().out
+    out = unstyle(capsys.readouterr().out)
     assert "[dauber-test]" in out
     assert "[bold]y[/bold]" in out
 
 
 def test_plain_renders_square_brackets_literally(capsys):
     format_output({"title": "[dauber-test] x"}, OutputFormat.PLAIN)
-    assert "[dauber-test]" in capsys.readouterr().out
+    assert "[dauber-test]" in unstyle(capsys.readouterr().out)
