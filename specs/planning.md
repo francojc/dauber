@@ -1,7 +1,7 @@
 # Development Project Planning
 
 **Project:** dauber
-**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations + Pi skills batch 2) in progress on `feat/credential-command`
+**Status:** v0.1.17 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
 **Last Updated:** 2026-12-03
 
 ## Project Overview
@@ -390,9 +390,14 @@ Packaging and skills (batch 1):
 - [x] Version bump, CHANGELOG release section, wheel smoke test
 - [x] PR #10 rebase-merged, tag `v0.1.16`, GitHub release; PyPI publish succeeded
 
-### v0.1.17: Credential Command + Announcement Operations + Pi Skills Batch 2 (IN PROGRESS)
+### v0.1.17: Credential Command + Announcement Operations + Pi Skills Batch 2 (COMPLETE – published 2026-12-03)
 
-Branch `feat/credential-command`, draft PR. Scope revised 2026-12-03: batch 2 folded into v0.1.17; developed on `feat/credential-command`, draft PR.
+PR #11 (rebase-merged), tag `v0.1.17`, PyPI 2026-12-03. Scope revised during development: batch 2 folded in from the planned v0.1.18.
+
+Release:
+
+- [x] CHANGELOG section, version bump, wheel smoke test (`uvx --isolated`: 13 skills + 6 scripts, `pass` credentials, clean no-host error)
+- [x] 506 unit + 7 sandbox integration tests; CI green on PR and release
 
 Credential sourcing (design in `specs/dauber-pi-skills-spec.md`, "Credential command"):
 
@@ -518,5 +523,5 @@ Includes Pi skills batch 3 (S2 `canvas-assess`, S4 `canvas-snapshot`, S5 `canvas
       and use them without manual format conversion
 - [x] `commands install --pi` works from a PyPI install (broken through 0.1.15;
       fixed in 0.1.16)
-- [ ] Course repos drop project-local Canvas scripts in favour of bundled skills
+- [~] Course repos drop project-local Canvas scripts in favour of bundled skills (spa282: project skill copies removed 2026-12-03; `scripts/canvas/*` and `_evaluaciones/cuaderno/scripts/dry-run.py` remain until batch 3 / user switch)
       (spa282 as reference user)

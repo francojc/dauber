@@ -43,10 +43,10 @@ IDs are stable references for planning. Legacy skills are listed where a new ski
 |---|---|---|---|---|---|---|
 | S0 | `dauber` | Core conventions, preflight, command map | – | – | 1 | Released v0.1.16 |
 | S1 | `canvas-announcements` | Dated Markdown → HTML → preview → guarded publish; duplicate checks; JSONL audit log | `.pi/skills/canvas-announcements/` | `discuss-announce` (removed) | 1 | Released v0.1.16 |
-| S3 | `canvas-pages` | Markdown/HTML → create once, then update in place (log keyed by `page_id`) → text-diff preview → optional module placement | – | `content-publish` (removed) | 2 | Implemented, live-tested in `23788` |
-| S7 | `canvas-gradebook-sync` | External CSV joined by email → TOML column map → dry run with plan id → apply approved plan → PII-free audit log | `_evaluaciones/cuaderno/scripts/dry-run.py` | – | 2 | Implemented, live-tested in `23788` |
-| S8 | `canvas-assignments` | Markdown + TOML front matter (points, group, dates, types, rubric) → idempotent create/update → rubric attach | – | `assignments-create` (removed) | 2 | Implemented, live-tested in `23788` |
-| S10 | `canvas-course-setup` | New term: course pick, non-interactive `config init`, `.gitignore` hardening, stale `_variables.yaml` link report | – | `course-setup` (removed) | 2 | Implemented, live-tested in `23788` |
+| S3 | `canvas-pages` | Markdown/HTML → create once, then update in place (log keyed by `page_id`) → text-diff preview → optional module placement | – | `content-publish` (removed) | 2 | Released v0.1.17 |
+| S7 | `canvas-gradebook-sync` | External CSV joined by email → TOML column map → dry run with plan id → apply approved plan → PII-free audit log | `_evaluaciones/cuaderno/scripts/dry-run.py` | – | 2 | Released v0.1.17 |
+| S8 | `canvas-assignments` | Markdown + TOML front matter (points, group, dates, types, rubric) → idempotent create/update → rubric attach | – | `assignments-create` (removed) | 2 | Released v0.1.17 |
+| S10 | `canvas-course-setup` | New term: course pick, non-interactive `config init`, `.gitignore` hardening, stale `_variables.yaml` link report | – | `course-setup` (removed) | 2 | Released v0.1.17 |
 | S2 | `canvas-assess` | Live context snapshot → `assess setup --anonymize` → AI pass → sanitize comments → instructor review → `submit` dry-run → `--confirm` | `scripts/canvas/{build-portafolio-context,apply-assess,sanitize-comments}.py`, `_evaluaciones/exámenes/examen_1/evaluacion-portafolio/README.md` | `assess-setup`, `assess-ai-pass`, `assess-refine`, `assess-submit` | 3 | Planned |
 | S4 | `canvas-snapshot` | Read-only pull of modules/assignments/pages/dates to `_data/canvas/*.json`; audit vs. local links (stale URLs, unpublished, missing dates/rubrics) | – | `course-overview`, `grading-overview` (partial) | 3 | Planned |
 | S5 | `canvas-dates` | Bulk due-date manifest → review → guarded apply | `scripts/canvas/{canvas-date-dry-run,apply-canvas-due-dates}.py` | – | 3 | Planned |
@@ -113,7 +113,7 @@ README (Pi install table), CHANGELOG (Unreleased), AGENTS.md (`.pi/skills/` layo
 - [x] Released as v0.1.16 on 2026-12-03 (packaging fix + batch 1 only).
 - [x] Global install from PyPI 0.1.16; spa282 local copy removed.
 
-## Credential command (v0.1.17) – implemented on `feat/credential-command`
+## Credential command (v0.1.17) – released
 
 Implementation: `src/dauber/core/credentials.py` (`load_config`, `run_key_command`), called lazily from `DauberContext.config`; `async_command` turns `CredentialError` into a one-line error. Verified live 2026-12-03 with `pass show API/CANVAS_API_KEY` (`dauber --test` → `Connected as …`, no env vars).
 
@@ -209,6 +209,11 @@ Per-skill notes:
 | No file upload, QTI import, New Quizzes | Out of scope for skills | Backlog |
 
 Done (2026-12-03): `announcement.py` writes HTML to a temp file and passes `--message-file`; `--post-at WHEN` (ISO with offset or `filename@HH:MM`) and `--lock-at` schedule the post. Verified live in `23788`: a delayed announcement is absent from the student view until its time. Canvas quirks: `posted_at` is set at creation even when delayed (duplicate labels prefer `delayed_post_at`); announcements cannot be drafts.
+
+## Follow-ups found during batch 2
+
+- `commands install` only adds. After 0.1.17 the replaced legacy skills (`course-setup`, `content-publish`, `assignments-create`) lingered in `~/.pi/agent/skills/` until deleted by hand. Options for v0.2.0: write a manifest of installed skills and remove the ones a release dropped, or print a warning listing them.
+- Project copies of dauber skills shadow the global install (Pi uses the first one it finds). spa282 removed its copies on 2026-12-03; the `canvas-course-setup` skill could warn about this.
 
 ## Open decisions
 
