@@ -1,7 +1,7 @@
 # Development Project Planning
 
 **Project:** dauber
-**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations) in progress on `feat/credential-command`
+**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations + Pi skills batch 2) in progress on `feat/credential-command`
 **Last Updated:** 2026-12-03
 
 ## Project Overview
@@ -390,7 +390,9 @@ Packaging and skills (batch 1):
 - [x] Version bump, CHANGELOG release section, wheel smoke test
 - [x] PR #10 rebase-merged, tag `v0.1.16`, GitHub release; PyPI publish succeeded
 
-### v0.1.17: Credential Command + Announcement Operations (PLANNED)
+### v0.1.17: Credential Command + Announcement Operations + Pi Skills Batch 2 (IN PROGRESS)
+
+Branch `feat/credential-command`, draft PR. Scope revised 2026-12-03: batch 2 folded into v0.1.17; developed on `feat/credential-command`, draft PR.
 
 Credential sourcing (design in `specs/dauber-pi-skills-spec.md`, "Credential command"):
 
@@ -415,7 +417,7 @@ Announcement CLI operations:
 - [ ] `config show` honours `--format json`
 - [ ] Add mocked service/CLI tests and opt-in Canvas-sandbox mutation tests
 
-### v0.1.18: Pi Skills Batch 2 (PLANNED)
+#### Pi Skills Batch 2 (part of v0.1.17)
 
 Spec: `specs/dauber-pi-skills-spec.md` (S3, S7, S8, S10). Each replaces its legacy Pi skill.
 

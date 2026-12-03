@@ -1,15 +1,15 @@
 # Development Project Progress
 
 **Project:** dauber
-**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations) in progress on `feat/credential-command`
+**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations + Pi skills batch 2) in progress on `feat/credential-command`
 **Last Updated:** 2026-12-03
 
 ## Current Status Overview
 
 ### Development Phase
 
-- **Current Phase:** v0.1.17 – credential command + announcement operations
-- **Phase Progress:** v0.1.16 (packaging fix + Pi skills batch 1) released to PyPI 2026-12-03 (PR #10). v0.1.17 not started; design in `specs/dauber-pi-skills-spec.md` ("Credential command").
+- **Current Phase:** v0.1.17 – credential command + announcement operations + Pi skills batch 2
+- **Phase Progress:** v0.1.16 (packaging fix + Pi skills batch 1) released to PyPI 2026-12-03 (PR #10). v0.1.17 in progress on `feat/credential-command` (draft PR): credential command done; announcement ops and batch 2 next. Design in `specs/dauber-pi-skills-spec.md` ("Credential command").
 - **Overall Project Progress:** Phases 0–6 + v0.1.0–v0.1.16 milestones
   complete; published on PyPI as 0.1.8, 0.1.9, 0.1.11–0.1.13, 0.1.15
 
@@ -191,7 +191,7 @@ upstream by the 0.1.11 PyPI publish.
 - v0.1.16 published to PyPI (PR #10, GitHub release 2026-12-03).
 - v0.1.17 (active): credential command (`pass`), announcement operations, small CLI
   fixes
-- v0.1.18: Pi skills batch 2 (pages, gradebook sync, assignments, course setup)
+- v0.1.17 also: Pi skills batch 2 (pages, gradebook sync, assignments, course setup)
 - v0.2.0: agent-skill reset (canonical source, generated adapters, audit)
 - 366 unit tests passing (4 live-sandbox integration tests deselected by
   default)
@@ -213,8 +213,7 @@ upstream by the 0.1.11 PyPI publish.
 - [x] v0.1.14: Assignment availability windows and Classic Quiz exports verified; tagged, not published to PyPI (release CI failed)
 - [x] v0.1.15: CI assertion and JSON-output fixes; carries v0.1.14 features to PyPI (published 2026-09-18)
 - [x] v0.1.16: Skill packaging fix + Pi skills batch 1 (`dauber`, `canvas-announcements`) – published 2026-12-03
-- [ ] v0.1.17: Credential command (`canvas_api_key_command`, e.g. `pass`) + announcement operations (`--message-file`, scheduling/locking, richer outputs, `message_html`) + clean missing-credential error + `config show --format json`
-- [ ] v0.1.18: Pi skills batch 2 — `canvas-pages`, `canvas-gradebook-sync`, `canvas-assignments`, `canvas-course-setup`
+- [ ] v0.1.17: Credential command (`canvas_api_key_command`, e.g. `pass`) + announcement operations (`--message-file`, scheduling/locking, richer outputs, `message_html`) + clean missing-credential error + `config show --format json` + Pi skills batch 2 — `canvas-pages`, `canvas-gradebook-sync`, `canvas-assignments`, `canvas-course-setup`
 - [ ] v0.2.0: Agent skill reset — batch 3 skills (`canvas-assess`, `canvas-snapshot`, `canvas-dates`, `canvas-rubrics`, `canvas-quiz-reports`), legacy removal, Claude adapter decision, CI command smoke tests
 - [x] 0.1.0 release (tagged)
 - [x] Phase 6: Polish (shell completion, README, docs) -- complete
@@ -347,7 +346,7 @@ upstream by the 0.1.11 PyPI publish.
 - Credential command (v0.1.17): keep `CANVAS_API_KEY` env as first source;
   fall back to `canvas_api_key_command` in global config (e.g. `pass show
   API/CANVAS_API_KEY`). Design in `specs/dauber-pi-skills-spec.md`.
-- Pi skills batch 2 (v0.1.18) and batch 3 (v0.2.0) per the skills spec.
+- Pi skills batch 2 (v0.1.17) and batch 3 (v0.2.0) per the skills spec.
 - Do not overload omitted update date options as clears. Use explicit clear
   flags that send `null` to Canvas.
 
@@ -447,7 +446,7 @@ Working branch: `feat/credential-command`. Spec: `specs/dauber-pi-skills-spec.md
 
 - v0.1.17: credential command; announcement operations after Canvas API verification; switch `announcement.py` to `--message-file`.
 - Add CI tests for skill helper scripts (stub `dauber`).
-- Pi skills batch 2 (v0.1.18).
+- Pi skills batch 2 (v0.1.17, same PR).
 - Complete v0.2.0 skill audit and canonical-source design.
 - Consider coverage threshold after one more baseline release.
 
@@ -455,7 +454,7 @@ Working branch: `feat/credential-command`. Spec: `specs/dauber-pi-skills-spec.md
 
 - Claude Code: install the same skill directories to `.claude/skills/`, or keep generated slash commands (v0.2.0)?
 - Audit log location: next to source (current) or one `dauber/logs/` per course repo?
-- Resolved 2026-12-03: release mapping – v0.1.16 = packaging fix + batch 1; announcement ops + credential command → v0.1.17; batch 2 → v0.1.18.
+- Resolved 2026-12-03: release mapping – v0.1.16 = packaging fix + batch 1; announcement ops + credential command → v0.1.17; batch 2 → v0.1.18; revised same day: batch 2 folded into v0.1.17.
 - Resolved 2026-12-03: `discussions show` gains a `message_html` field (not a `--raw` flag).
 - Resolved 2026-12-03: credentials stay env-first, with a configurable command fallback (`pass`).
 - Resolved 2026-12-03: no default Canvas host; missing base URL is an error.
@@ -465,7 +464,7 @@ Working branch: `feat/credential-command`. Spec: `specs/dauber-pi-skills-spec.md
 
 ### Next Release
 
-v0.1.17: credential command + announcement operations.
+v0.1.17: credential command + announcement operations + Pi skills batch 2 (one PR from `feat/credential-command`).
 
 ### Release History
 
