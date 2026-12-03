@@ -41,8 +41,8 @@ IDs are stable references for planning. Legacy skills are listed where a new ski
 
 | ID | Skill | Purpose | Port from (spa282 unless noted) | Replaces legacy | Batch | Status |
 |---|---|---|---|---|---|---|
-| S0 | `dauber` | Core conventions, preflight, command map | – | – | 1 | Implemented, pending live vetting |
-| S1 | `canvas-announcements` | Dated Markdown → HTML → preview → guarded publish; duplicate checks; JSONL audit log | `.pi/skills/canvas-announcements/` | `discuss-announce` (removed) | 1 | Implemented, pending live vetting |
+| S0 | `dauber` | Core conventions, preflight, command map | – | – | 1 | Vetted (read-only), ships v0.1.16 |
+| S1 | `canvas-announcements` | Dated Markdown → HTML → preview → guarded publish; duplicate checks; JSONL audit log | `.pi/skills/canvas-announcements/` | `discuss-announce` (removed) | 1 | Vetted (read-only), ships v0.1.16 |
 | S3 | `canvas-pages` | Markdown/Quarto → HTML → create or idempotent update by slug → optional module placement | – | `content-publish` | 2 | Planned |
 | S7 | `canvas-gradebook-sync` | External CSV (e.g. Hackett workbook) joined by email → diff → `--apply --confirm APPLY` → audit log | `_evaluaciones/cuaderno/scripts/dry-run.py` | – | 2 | Planned |
 | S8 | `canvas-assignments` | Local instructions + spec (points, group, dates, rubric) → create/update → attach rubric | – | `assignments-create` | 2 | Planned |
@@ -53,11 +53,11 @@ IDs are stable references for planning. Legacy skills are listed where a new ski
 | S6 | `canvas-rubrics` | Rubric CSV → validate → `rubrics import` → `attach` | `_evaluaciones/exámenes/rúbricas/*.csv` | `rubrics-create` | 3 | Planned |
 | S9 | `canvas-quiz-reports` | `quizzes reports download` → item analysis / reflection summaries | `_evaluaciones/exámenes/encuesta/` | – | 3 | Planned |
 
-Batch order (decided 2026-12-03): vet batch 1 before starting batch 2; batch 3 last. S2 carries the most risk (student grades) and is deliberately last.
+Batch order (decided 2026-12-03): vet batch 1 before starting batch 2; batch 3 last. Releases: batch 1 → v0.1.16, batch 2 → v0.1.18 (after the v0.1.17 CLI work), batch 3 → v0.2.0. S2 carries the most risk (student grades) and is deliberately last.
 
 When a new skill replaces a legacy one, delete the legacy Pi skill in the same change (as with `discuss-announce`). Claude commands are untouched until the v0.2.0 adapter decision.
 
-## Batch 1 – implemented (branch `feat/pi-skills`, uncommitted as of 2026-12-03)
+## Batch 1 – implemented (branch `feat/pi-skills`, commit `3ff52ab`)
 
 ### Packaging fix
 
@@ -106,13 +106,41 @@ README (Pi install table), CHANGELOG (Unreleased), AGENTS.md (`.pi/skills/` layo
 
 ## Batch 1 – remaining before merge
 
-- [ ] Live vetting in spa282: `context.py`; preview; `--check-remote` with credentials loaded via `_env.sh`.
+- [x] Live vetting in spa282 (2026-12-03, read-only): `context.py --require pandoc` merged config and listed `_env.sh`; preview of `_anuncios/2026-08-22-bienvenida.md` rendered; `--check-remote` (with `_env.sh` sourced in the same command) flagged the posted announcement id 496007; `--publish` without `--confirm` exited 2 before any Canvas call.
 - [ ] Real publish once a genuine announcement is due (do not post a test announcement to a live course; use sandbox course `4341` if a publish test is needed sooner).
 - [ ] After global install (`dauber commands install --pi --global`), delete `spa282/.pi/skills/canvas-announcements` to avoid a name collision (Pi keeps the first discovered skill).
-- [ ] Commit in two commits:
-  - `fix(commands): bundle agent skills in wheel so install works`
-  - `feat(skills): add dauber core and canvas-announcements Pi skills`
-- [ ] Release as part of v0.1.16.
+- [x] Commit – landed as one commit (`3ff52ab`) rather than the planned two; not worth rewriting.
+- [ ] Release as v0.1.16 (decided 2026-12-03: packaging fix + batch 1 only).
+
+## Credential command (v0.1.17)
+
+Decided 2026-12-03. Agents run each command in a fresh shell, so `source _env.sh && dauber …` must be repeated and every course repo needs its own `_env.sh`. Move the secret lookup into dauber itself, keeping the environment variable.
+
+Resolution order for the API key (first hit wins):
+
+1. `CANVAS_API_KEY` environment variable (unchanged; CI, sandboxes, `_env.sh` keep working).
+2. `canvas_api_key_command` from the **global** config, e.g.
+
+   ```toml
+   # ~/.config/dauber/config.toml
+   canvas_api_key_command = "pass show API/CANVAS_API_KEY"
+   canvas_base_url = "https://wakeforest.instructure.com"
+   ```
+
+3. Neither → clean one-line error naming both options, exit 1 (no traceback).
+
+Rules:
+
+- Global config only. A local `dauber/config.toml` lives in a course repo that may be shared or cloned; it must not be able to make dauber execute commands. Ignore the key there and warn.
+- Execute with `shlex.split` and `subprocess.run` (no shell), `timeout=` (default 30s, allows a GUI pinentry), stdin inherited only when a TTY is attached. Use the first line of stdout, stripped (`pass` convention: secret on line 1).
+- On non-zero exit, empty output, or timeout: error names the command and its exit status; include stderr (pass/gpg stderr carries no secret). Never print, log, or cache the key on disk.
+- Run lazily: only when a command actually needs Canvas (`DauberContext.config`), once per process. `config show`, `commands install`, `--help` must not trigger it.
+- `CANVAS_API_KEY_COMMAND` env var overrides the config key (testing, per-shell switch).
+- Base URL: `CANVAS_BASE_URL` env, else plain `canvas_base_url` in global config (not a secret; no command needed), else the existing default. Open question: should the illinois.edu default become an error? Writes against the wrong host are the risk.
+- `config show` displays the command string, never its output. `context.py` reports the key *source* (`env`, `command`, `missing`) without running the command unless `--check-credentials` is passed.
+- Skill update: `dauber` SKILL.md credentials section – "try `dauber --test`; if it fails, fall back to a project `_env.sh`"; keep the never-print rules.
+
+Tests: env wins over command; command success (stub script echoing a fake key + trailing lines); non-zero exit; timeout; empty output; local-config key ignored; command not executed for `config show`.
 
 ## Batch 2 – plan
 
@@ -156,20 +184,21 @@ Per-skill notes:
 
 | Gap | Impact on skills | Suggested release |
 |---|---|---|
-| `discussions create/update` take `--message` on argv only | Long HTML bodies pass through argv; fine so far but fragile | v0.1.16 (`--message-file`, already planned) |
-| No delayed-post/lock for announcements | Filename date cannot schedule; skill posts immediately | v0.1.16 (already planned) |
-| `config show` ignores `--format json` | Skills use `context.py` instead | v0.1.16 or v0.1.17 |
-| Missing `CANVAS_API_KEY` raises a traceback, not a clean error | Noisy agent output | v0.1.16 |
-| `discussions show` strips HTML from `message` | Cannot diff a posted announcement against its source | v0.1.16 (`--raw` or include `message_html`) |
-| `pages create/update` lack `--body-file`; unclear whether `pages show` strips HTML | S3 diff/update | v0.1.17 |
-| `assignments create/update` lack description and assignment-group flags | S8 | v0.1.17 |
+| Credentials need `_env.sh` sourced in every agent command | Boilerplate in every skill call; per-repo `_env.sh` copies | v0.1.17 (credential command, above) |
+| `discussions create/update` take `--message` on argv only | Long HTML bodies pass through argv; fine so far but fragile | v0.1.17 (`--message-file`) |
+| No delayed-post/lock for announcements | Filename date cannot schedule; skill posts immediately | v0.1.17 |
+| `config show` ignores `--format json` | Skills use `context.py` instead | v0.1.17 |
+| Missing `CANVAS_API_KEY` raises a traceback, not a clean error | Noisy agent output | v0.1.17 (with credential command) |
+| `discussions show` strips HTML from `message` | Cannot diff a posted announcement against its source | v0.1.17 (add `message_html`; decided 2026-12-03) |
+| `pages create/update` lack `--body-file`; unclear whether `pages show` strips HTML | S3 diff/update | v0.1.18 |
+| `assignments create/update` lack description and assignment-group flags | S8 | v0.1.18 |
 | No file upload, QTI import, New Quizzes | Out of scope for skills | Backlog |
 
 Once `--message-file` lands, switch `announcement.py` to it (write HTML to a temp file).
 
 ## Open decisions
 
-1. **Release mapping:** proposed v0.1.16 = packaging fix + batch 1 + announcement CLI ops; v0.1.17 = batch 2 + its CLI gaps; v0.2.0 = batch 3 + legacy removal + Claude adapter decision.
+1. **Release mapping (resolved 2026-12-03):** v0.1.16 = packaging fix + batch 1; v0.1.17 = credential command + announcement CLI ops + small CLI fixes; v0.1.18 = batch 2 + its CLI gaps; v0.2.0 = batch 3 + legacy removal + Claude adapter decision.
 2. **Claude Code adapters (v0.2.0):** Claude Code now reads Agent Skills from `.claude/skills/<name>/SKILL.md`, the same format. Option A: install the same skill directories to `.claude/skills/` and retire `.claude/commands/`. Option B: keep generating slash commands. A removes the duplicate-source problem outright. `<skill-dir>` path references in skill text work in both.
 3. **Skill-script tests:** add helper scripts to CI (ruff already covers `.pi/skills` when passed explicitly; add pytest with a stub `dauber`)? Recommended before batch 2 grows the script count.
 4. **Audit log location:** next to the source (current) or a single `dauber/logs/` per course repo?

@@ -1,7 +1,7 @@
 # Development Project Planning
 
 **Project:** dauber
-**Status:** v0.1.15 published to PyPI; v0.1.16 in progress (Pi skills batch 1 on `feat/pi-skills`)
+**Status:** v0.1.15 published to PyPI; v0.1.16 (packaging fix + Pi skills batch 1) release-ready on `feat/pi-skills`
 **Last Updated:** 2026-12-03
 
 ## Project Overview
@@ -375,9 +375,9 @@ mutually exclusive with `--assignment`.
 
 A push build does not publish. Preserve the existing v0.1.14 tag; release v0.1.15 from the fixed commit instead of rerunning the failed old release.
 
-### v0.1.16: Skill Packaging Fix + Pi Skills Batch 1 + Announcement Operations (IN PROGRESS)
+### v0.1.16: Skill Packaging Fix + Pi Skills Batch 1 (RELEASE-READY)
 
-Spec: `specs/dauber-pi-skills-spec.md`. Branch `feat/pi-skills` (uncommitted as of 2026-12-03).
+Spec: `specs/dauber-pi-skills-spec.md`. Branch `feat/pi-skills`, committed as `3ff52ab`. Release mapping decided 2026-12-03: ship the packaging fix with batch 1 now (it repairs a command that has been broken for every PyPI user); everything else moves to v0.1.17+.
 
 Packaging and skills (batch 1):
 
@@ -385,11 +385,22 @@ Packaging and skills (batch 1):
 - [x] Pi install discovers skill directories and copies them whole (scripts, references)
 - [x] Core skill `dauber` (conventions, `scripts/context.py` preflight, `references/commands.md`)
 - [x] Workflow skill `canvas-announcements` (ported from spa282; config-driven course, duplicate checks, JSONL audit log); legacy `discuss-announce` Pi skill removed
-- [ ] Live vetting in a course repo (preview, `--check-remote`); publish test only in sandbox `4341` or with a real announcement
-- [ ] Commit (two commits; see spec) and merge
+- [x] Live vetting in spa282 (read-only, 2026-12-03): preflight, preview, `--check-remote` duplicate hit, publish guard before Canvas calls. Publish test deferred to a real announcement or sandbox `4341`
+- [x] Commit (single commit `3ff52ab` instead of the planned two)
+- [ ] Version bump, CHANGELOG release section, wheel smoke test
+- [ ] Push, PR, merge, tag `v0.1.16`, GitHub release (PyPI publish)
+
+### v0.1.17: Credential Command + Announcement Operations (PLANNED)
+
+Credential sourcing (design in `specs/dauber-pi-skills-spec.md`, "Credential command"):
+
+- [ ] `canvas_api_key_command` in global config (e.g. `pass show API/CANVAS_API_KEY`); `CANVAS_API_KEY` env still wins
+- [ ] `canvas_base_url` in global config (env still wins)
+- [ ] Clean error (not traceback) when no key source works
+- [ ] `config global` prompts / `--defaults` support for the new keys; `context.py` reports the key *source*
+- [ ] Update `dauber` skill credentials section; `_env.sh` becomes optional
 
 Announcement CLI operations:
-
 
 - [ ] Extend discussion-topic create/update with announcement scheduling
       (`--delayed-post-at`) and locking (`--lock-at`), subject to Canvas API
@@ -400,12 +411,11 @@ Announcement CLI operations:
       (`--published/--unpublished`, `--search`)
 - [ ] Update `canvas-announcements` helper to use `--message-file` and, if
       supported, scheduled publication (replaces the planned `discuss-announce` repair)
-- [ ] Clean error (not traceback) when `CANVAS_API_KEY` is missing
-- [ ] `discussions show`: expose unstripped HTML (`message_html` or `--raw`)
+- [ ] `discussions show`: add `message_html` field (decided 2026-12-03; keep stripped `message` for compatibility)
 - [ ] `config show` honours `--format json`
 - [ ] Add mocked service/CLI tests and opt-in Canvas-sandbox mutation tests
 
-### v0.1.17: Pi Skills Batch 2 (PLANNED)
+### v0.1.18: Pi Skills Batch 2 (PLANNED)
 
 Spec: `specs/dauber-pi-skills-spec.md` (S3, S7, S8, S10). Each replaces its legacy Pi skill.
 
