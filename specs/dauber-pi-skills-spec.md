@@ -46,7 +46,7 @@ IDs are stable references for planning. Legacy skills are listed where a new ski
 | S3 | `canvas-pages` | Markdown/Quarto → HTML → create or idempotent update by slug → optional module placement | – | `content-publish` | 2 | Planned |
 | S7 | `canvas-gradebook-sync` | External CSV (e.g. Hackett workbook) joined by email → diff → `--apply --confirm APPLY` → audit log | `_evaluaciones/cuaderno/scripts/dry-run.py` | – | 2 | Planned |
 | S8 | `canvas-assignments` | Local instructions + spec (points, group, dates, rubric) → create/update → attach rubric | – | `assignments-create` | 2 | Planned |
-| S10 | `canvas-course-setup` | New term: `config init`, course pick, `_variables.yaml` Canvas links, `_env.sh`, `.gitignore` | – | `course-setup` | 2 | Planned |
+| S10 | `canvas-course-setup` | New term: course pick, non-interactive `config init`, `.gitignore` hardening, stale `_variables.yaml` link report | – | `course-setup` (removed) | 2 | Implemented, live-tested in `23788` |
 | S2 | `canvas-assess` | Live context snapshot → `assess setup --anonymize` → AI pass → sanitize comments → instructor review → `submit` dry-run → `--confirm` | `scripts/canvas/{build-portafolio-context,apply-assess,sanitize-comments}.py`, `_evaluaciones/exámenes/examen_1/evaluacion-portafolio/README.md` | `assess-setup`, `assess-ai-pass`, `assess-refine`, `assess-submit` | 3 | Planned |
 | S4 | `canvas-snapshot` | Read-only pull of modules/assignments/pages/dates to `_data/canvas/*.json`; audit vs. local links (stale URLs, unpublished, missing dates/rubrics) | – | `course-overview`, `grading-overview` (partial) | 3 | Planned |
 | S5 | `canvas-dates` | Bulk due-date manifest → review → guarded apply | `scripts/canvas/{canvas-date-dry-run,apply-canvas-due-dates}.py` | – | 3 | Planned |
@@ -172,10 +172,12 @@ Per-skill notes:
   - Spec format (YAML front matter on the instructions Markdown?) → `assignments create|update` + `rubrics attach`.
   - Description HTML via Pandoc.
   - Gap: no CLI flag for assignment group or description (see CLI gaps).
-- **S10 `canvas-course-setup`:**
-  - `config init` is interactive. The skill should either run it with the user, or write `dauber/config.toml` from answers gathered in chat (preferred for agents).
-  - Generate the `_env.sh` template (pass paths as placeholders; never read secrets).
-  - `.gitignore` entries for submissions, assessments, rosters.
+- **S10 `canvas-course-setup` (implemented 2026-12-03):**
+  - New CLI: `config init --no-input --set KEY=VALUE` (rejects unknown and global-only keys). The helper `scripts/setup_course.py` derives id/code/title/term/year from Canvas and calls it after `apply --confirm WRITE`.
+  - `_env.sh` template dropped: the credential command made it unnecessary. The skill sends users to `dauber config global` for credentials instead.
+  - `.gitignore` entries appended under a marker comment, idempotent; audit in `dauber/setup-log.jsonl`.
+  - `links` subcommand reports Canvas URLs pointing at another course ID; fixing item IDs stays a user conversation (they differ between course copies).
+  - Found while testing: `courses enrollments` reported one role per user and hid the Student View test student. Fixed: `roles`, `is_student`, `is_test_student` fields; `include[]=test_student`.
 
 ## Batch 3 – notes
 

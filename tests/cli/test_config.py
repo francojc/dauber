@@ -2,6 +2,8 @@
 
 from unittest.mock import patch
 
+from click import unstyle
+
 from typer.testing import CliRunner
 
 from dauber.cli.app import app
@@ -391,3 +393,97 @@ def test_config_show_json_empty():
         result = runner.invoke(app, ["--format", "json", "config", "show"])
     assert result.exit_code == 0
     assert all(v["source"] == "not set" for v in json.loads(result.output).values())
+
+
+# -- config init --no-input --set (non-interactive, for agents) --
+
+
+def _init_noninteractive(tmp_path, args, global_cfg=None, existing=None):
+    with (
+        patch("dauber.cli.config.read_global_config", return_value=global_cfg or {}),
+        patch("dauber.cli.config.read_local_config", return_value=existing or {}),
+        patch(
+            "dauber.cli.config.write_local_config",
+            return_value=tmp_path / "dauber" / "config.toml",
+        ) as mock_local,
+        patch("dauber.cli.config.write_global_config") as mock_global,
+    ):
+        result = runner.invoke(
+            app, ["config", "init", "--base", str(tmp_path), "--no-input", *args]
+        )
+    return result, mock_local, mock_global
+
+
+def test_config_init_no_input_sets_and_coerces(tmp_path):
+    result, mock_local, mock_global = _init_noninteractive(
+        tmp_path,
+        [
+            "--set", "canvas_course_id=23788",
+            "--set", "course_code=SBX-2",
+            "--set", "year=2027",
+            "--set", "anonymize=true",
+            "--set", "language_learning=no",
+        ],
+        global_cfg={"level": "graduate", "feedback_language": "Spanish"},
+    )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    data = mock_local.call_args[0][0]
+    assert data["canvas_course_id"] == 23788
+    assert data["year"] == 2027
+    assert data["anonymize"] is True
+    assert data["language_learning"] is False
+    assert data["course_code"] == "SBX-2"
+    assert data["level"] == "graduate"  # inherited from global
+    assert data["feedback_language"] == "Spanish"
+    mock_global.assert_not_called()
+
+
+def test_config_init_no_input_keeps_existing(tmp_path):
+    existing = {"course_title": "Old", "canvas_course_id": 1, "term": "Fall"}
+    result, mock_local, _ = _init_noninteractive(
+        tmp_path, ["--set", "canvas_course_id=2"], existing=existing
+    )
+    assert result.exit_code == 0, result.output
+    data = mock_local.call_args[0][0]
+    assert data["canvas_course_id"] == 2
+    assert data["course_title"] == "Old"
+    assert data["term"] == "Fall"
+
+
+def test_config_init_no_input_rejects_unknown_key(tmp_path):
+    result, mock_local, _ = _init_noninteractive(tmp_path, ["--set", "colour=red"])
+    assert result.exit_code == 2
+    assert "colour" in unstyle(result.output)
+    mock_local.assert_not_called()
+
+
+def test_config_init_no_input_rejects_credential_key(tmp_path):
+    result, mock_local, _ = _init_noninteractive(
+        tmp_path, ["--set", "canvas_api_key_command=pass show x"]
+    )
+    assert result.exit_code == 2
+    assert "global" in unstyle(result.output)
+    mock_local.assert_not_called()
+
+
+def test_config_init_no_input_rejects_bad_int(tmp_path):
+    result, mock_local, _ = _init_noninteractive(
+        tmp_path, ["--set", "canvas_course_id=abc"]
+    )
+    assert result.exit_code == 2
+    mock_local.assert_not_called()
+
+
+def test_config_init_no_input_rejects_malformed_pair(tmp_path):
+    result, _, _ = _init_noninteractive(tmp_path, ["--set", "course_code"])
+    assert result.exit_code == 2
+    assert "KEY=VALUE" in unstyle(result.output)
+
+
+def test_config_init_set_requires_no_input(tmp_path):
+    with patch("dauber.cli.config.write_local_config") as mock_local:
+        result = runner.invoke(
+            app, ["config", "init", "--base", str(tmp_path), "--set", "year=2027"]
+        )
+    assert result.exit_code == 2
+    mock_local.assert_not_called()

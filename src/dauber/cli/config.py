@@ -44,19 +44,83 @@ def _coerce_value(key: str, raw: str) -> object:
     return raw
 
 
+_BOOL_KEYS = {"language_learning", "anonymize"}
+_TRUE = {"true", "yes", "y", "1"}
+_FALSE = {"false", "no", "n", "0"}
+
+
+def _parse_set(pairs: list[str]) -> dict[str, object]:
+    """Parse and type-check --set KEY=VALUE pairs for the local config."""
+    out: dict[str, object] = {}
+    for pair in pairs:
+        key, sep, raw = pair.partition("=")
+        key = key.strip()
+        if not sep or not key:
+            raise typer.BadParameter(f"--set expects KEY=VALUE, got {pair!r}.")
+        if key in GLOBAL_ONLY_FIELDS:
+            raise typer.BadParameter(
+                f"{key} belongs in the global config (dauber config global)."
+            )
+        if key not in LOCAL_FIELDS:
+            known = ", ".join(LOCAL_FIELDS)
+            raise typer.BadParameter(f"Unknown key {key!r}. Known: {known}.")
+        if key in _BOOL_KEYS:
+            low = raw.strip().lower()
+            if low not in _TRUE | _FALSE:
+                raise typer.BadParameter(f"{key} must be true or false.")
+            out[key] = low in _TRUE
+        elif key in ("canvas_course_id", "year"):
+            try:
+                out[key] = int(raw)
+            except ValueError:
+                raise typer.BadParameter(f"{key} must be an integer.") from None
+        else:
+            out[key] = raw
+    return out
+
+
 @config_app.command("init")
 def config_init(
     base: str = typer.Option(".", "--base", help="Repository root directory."),
+    no_input: bool = typer.Option(
+        False,
+        "--no-input",
+        help="Do not prompt. Keep existing values, fill gaps from global config, "
+        "apply --set. For scripts and agents.",
+    ),
+    set_values: list[str] = typer.Option(
+        [],
+        "--set",
+        metavar="KEY=VALUE",
+        help="Set a local config key (repeatable; requires --no-input).",
+    ),
 ) -> None:
     """Create or update local course config (./dauber/config.toml).
 
     Prompts for course title, code, Canvas ID, term, feedback language,
     and other per-course settings. Pre-fills from global config when
-    available.
+    available. With --no-input, writes without prompting.
     """
+    if set_values and not no_input:
+        raise typer.BadParameter("--set requires --no-input.")
+    overrides = _parse_set(set_values)
+
     base_path = Path(base).resolve()
     global_cfg = read_global_config()
     existing = read_local_config(base_path)
+
+    if no_input:
+        merged: dict[str, object] = {}
+        for key in LOCAL_FIELDS:
+            if key in overrides:
+                merged[key] = overrides[key]
+            elif existing.get(key, "") != "":
+                merged[key] = existing[key]
+            elif global_cfg.get(key, "") != "":
+                merged[key] = global_cfg[key]
+        path = write_local_config(merged, base_path)
+        typer.echo(f"Wrote {path}")
+        return
 
     data: dict[str, object] = {}
     for key, description in LOCAL_FIELDS.items():

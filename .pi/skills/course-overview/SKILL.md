@@ -19,7 +19,7 @@ This replaces running 3-4 separate dauber commands manually.
 Read `dauber/config.toml` to get `canvas_course_id`,
 `course_title`, `course_code`, `term`, and `year`.
 
-**If missing**: Report error and tell user to run `/course:setup` first. Stop.
+**If missing**: Report error and tell user to run the `canvas-course-setup` skill first. Stop.
 
 ## Step 2: Fetch Course Data
 
@@ -115,7 +115,7 @@ Modules ({total})
 
 ## Error Handling
 
-- If dauber/config.toml missing: Report error, direct to `/course:setup`
+- If dauber/config.toml missing: Report error, direct to the `canvas-course-setup` skill
 - If any Canvas fetch fails: Report the error for that section, continue
   with remaining sections (partial dashboard is better than none)
 - If course has no assignments or modules: Display "None" for those sections

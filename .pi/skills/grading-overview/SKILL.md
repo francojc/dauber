@@ -18,7 +18,7 @@ report. Provides analytics not available in the Canvas UI.
 Read `dauber/config.toml` to get `canvas_course_id` and
 `course_title`.
 
-**If missing**: Report error and tell user to run `/course:setup` first. Stop.
+**If missing**: Report error and tell user to run the `canvas-course-setup` skill first. Stop.
 
 ## Step 2: Fetch Assignment Data
 
@@ -150,7 +150,7 @@ Assignments Needing Attention
 
 ## Error Handling
 
-- If dauber/config.toml missing: Direct to `/course:setup`
+- If dauber/config.toml missing: Direct to the `canvas-course-setup` skill
 - If assignment not found: Report error with the ID attempted
 - If no submissions exist: Report "No submissions yet" rather than empty stats
 - If Canvas API rate limited: Wait briefly and retry (up to 3 attempts)
