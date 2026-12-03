@@ -36,8 +36,11 @@ with (state / "calls.jsonl").open("a", encoding="utf-8") as fh:
     fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 rest = args[2:] if args[:1] == ["--format"] else args
-key = " ".join(rest[:2])
 responses = json.loads((state / "responses.json").read_text(encoding="utf-8"))
+# Most specific match wins: full argv (minus --format json), then "<group> <cmd>".
+key = " ".join(rest)
+if key not in responses:
+    key = " ".join(rest[:2])
 if key not in responses:
     print(f"stub: no response for {key!r}", file=sys.stderr)
     sys.exit(1)

@@ -666,6 +666,7 @@ Pi skills include their helper scripts and reference files. Start with these two
 | `canvas-announcements` | Dated Markdown (`_anuncios/YYYY-MM-DD-name.md`) → Pandoc HTML → preview → approved publish (immediate or scheduled with `--post-at`), with duplicate checks and a `.canvas-announcements.jsonl` audit log |
 | `canvas-pages` | Markdown/HTML file → Canvas page, created once and then updated in place (audit log keyed by `page_id`), text-diff preview, unpublished by default, optional module placement |
 | `canvas-assignments` | Markdown instructions + TOML front matter (points, group, dates, types, rubric) → assignment created once, then updated in place; field-by-field change preview; rubric attached for grading |
+| `canvas-gradebook-sync` | External gradebook CSV → email join → per-assignment dry run with a plan id → apply only the approved plan; drift, grade-decrease, and unpublished-assignment guards; audit log with Canvas user IDs only |
 | `canvas-course-setup` | Pick the Canvas course, write `dauber/config.toml` non-interactively, add `.gitignore` entries for student data, and report `_variables.yaml` links that still point to an old course copy |
 
 The other Pi skills mirror the Claude Code commands below and are being migrated to the same conventions.

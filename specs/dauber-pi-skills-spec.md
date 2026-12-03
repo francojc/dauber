@@ -44,7 +44,7 @@ IDs are stable references for planning. Legacy skills are listed where a new ski
 | S0 | `dauber` | Core conventions, preflight, command map | – | – | 1 | Released v0.1.16 |
 | S1 | `canvas-announcements` | Dated Markdown → HTML → preview → guarded publish; duplicate checks; JSONL audit log | `.pi/skills/canvas-announcements/` | `discuss-announce` (removed) | 1 | Released v0.1.16 |
 | S3 | `canvas-pages` | Markdown/HTML → create once, then update in place (log keyed by `page_id`) → text-diff preview → optional module placement | – | `content-publish` (removed) | 2 | Implemented, live-tested in `23788` |
-| S7 | `canvas-gradebook-sync` | External CSV (e.g. Hackett workbook) joined by email → diff → `--apply --confirm APPLY` → audit log | `_evaluaciones/cuaderno/scripts/dry-run.py` | – | 2 | Planned |
+| S7 | `canvas-gradebook-sync` | External CSV joined by email → TOML column map → dry run with plan id → apply approved plan → PII-free audit log | `_evaluaciones/cuaderno/scripts/dry-run.py` | – | 2 | Implemented, live-tested in `23788` |
 | S8 | `canvas-assignments` | Markdown + TOML front matter (points, group, dates, types, rubric) → idempotent create/update → rubric attach | – | `assignments-create` (removed) | 2 | Implemented, live-tested in `23788` |
 | S10 | `canvas-course-setup` | New term: course pick, non-interactive `config init`, `.gitignore` hardening, stale `_variables.yaml` link report | – | `course-setup` (removed) | 2 | Implemented, live-tested in `23788` |
 | S2 | `canvas-assess` | Live context snapshot → `assess setup --anonymize` → AI pass → sanitize comments → instructor review → `submit` dry-run → `--confirm` | `scripts/canvas/{build-portafolio-context,apply-assess,sanitize-comments}.py`, `_evaluaciones/exámenes/examen_1/evaluacion-portafolio/README.md` | `assess-setup`, `assess-ai-pass`, `assess-refine`, `assess-submit` | 3 | Planned |
@@ -169,11 +169,12 @@ Per-skill notes:
   - Preview: CREATE shows HTML; UPDATE shows a text diff (`pages show` stripped `body`, so `body_html` was added). Unchanged title+body → `Action: NONE`, no write.
   - Created unpublished unless `--publish`; module item added once (checked via `page_url`), unpublished.
   - Quarto: `.qmd` refused with a `quarto render` hint (decided on first use: Quarto HTML is a full document, Markdown is the better source for Canvas pages).
-- **S7 `canvas-gradebook-sync`:**
-  - Generalize `dry-run.py`: column-mapping config (CSV column ↔ Canvas assignment), join key (email), and a scoring rule (complete/incomplete vs. raw points).
-  - Diff table, then apply.
-  - Needs roster emails → PII. Keep inputs and logs gitignored.
-  - Writes use `grading submit` (W!).
+- **S7 `canvas-gradebook-sync` (implemented 2026-12-03):**
+  - Generalizes spa282 `dry-run.py`: TOML map (`[columns]` CSV header → assignment ID, or `match_by_name` + `column_pattern`), `rule` complete/points, `blank` skip/zero, `skip_rows`, `include_test_student`.
+  - **Plan id** = hash of course, CSV, map, decrease flag, unpublished set, and the exact change list. Apply recomputes and refuses on mismatch, which covers both drift (Canvas or file changes) and the reviewed-plan contract.
+  - Decreases held unless `--allow-decrease`. Output and logs use user IDs only, with no emails or names; the per-run log is `gradebook-sync-<stamp>.jsonl` next to the CSV.
+  - Removed from the spa282 original: the `points_possible → 1` migration. Canvas-side point changes stay a separate, explicit `assignments update` step.
+  - Canvas findings (live, `23788`): grading an **unpublished** assignment returns 401 `user not authorized` even with `manage_grades` (dry run now reports a BLOCKER; apply refuses). The Student View test student has no email and is excluded by default. The instructor's own student enrollment can be graded once the assignment is published.
 - **S8 `canvas-assignments` (implemented 2026-12-03):**
   - Spec = TOML front matter between `+++` (stdlib `tomllib`; no YAML dependency): `points`, `group` (name or ID), `unlock`/`due`/`lock` (ISO with offset, ordered), `types`, `rubric`, `publish`, `name`. Unknown keys rejected.
   - Identity = assignment ID in `.canvas-assignments.jsonl`; same-name unlogged → refuse with `--adopt ID`.
