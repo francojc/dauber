@@ -404,18 +404,19 @@ Credential sourcing (design in `specs/dauber-pi-skills-spec.md`, "Credential com
 
 Announcement CLI operations:
 
-- [ ] Extend discussion-topic create/update with announcement scheduling
-      (`--delayed-post-at`) and locking (`--lock-at`), subject to Canvas API
-      verification
-- [ ] Add `--message-file` for safe long or shell-sensitive announcement bodies
-- [ ] Return and display `delayed_post_at`, `lock_at`, `pinned`, and `html_url`
+- [x] Extend discussion-topic create/update with announcement scheduling
+      (`--delayed-post-at`) and locking (`--lock-at`), plus `--clear-*` on
+      update; verified live in sandbox `23788` (2026-12-03)
+- [x] Add `--message-file` for safe long or shell-sensitive announcement bodies
+- [x] Return and display `delayed_post_at`, `lock_at`, `pinned`, and `html_url`
+- [x] Date edits preserve draft state (Canvas auto-publishes drafts otherwise)
 - [ ] Add useful announcement-list filters after migration use confirms need
-      (`--published/--unpublished`, `--search`)
+      (`--published/--unpublished`, `--search`) – deferred, no demand yet
 - [ ] Update `canvas-announcements` helper to use `--message-file` and, if
       supported, scheduled publication (replaces the planned `discuss-announce` repair)
-- [ ] `discussions show`: add `message_html` field (decided 2026-12-03; keep stripped `message` for compatibility)
-- [ ] `config show` honours `--format json`
-- [ ] Add mocked service/CLI tests and opt-in Canvas-sandbox mutation tests
+- [x] `discussions show`: add `message_html` field (decided 2026-12-03; keep stripped `message` for compatibility)
+- [x] `config show` honours `--format json`
+- [x] Add mocked service/CLI tests and opt-in Canvas-sandbox mutation tests (`tests/integration/test_announcements.py`)
 
 #### Pi Skills Batch 2 (part of v0.1.17)
 

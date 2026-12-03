@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ### Added
 
 - Credential command: when `CANVAS_API_KEY` is unset, dauber runs `canvas_api_key_command` from the global config (or `CANVAS_API_KEY_COMMAND`), e.g. `pass show API/CANVAS_API_KEY`, and uses the first output line. Runs without a shell, with a timeout, only when a command needs Canvas.
+- `discussions create|update --message-file FILE`: read the HTML body from a UTF-8 file.
+- `discussions create|update --delayed-post-at ISO` and `--lock-at ISO`; `update` adds `--clear-delayed-post-at` and `--clear-lock-at`. ISO 8601 and ordering validated.
+- `discussions show` adds `message_html` (raw body). List, show, create, and update output include `delayed_post_at`, `lock_at`, `pinned`, and `html_url`.
+- `config show --format json` prints `{key: {value, source}}`.
 - `canvas_base_url` in the global config, used when `CANVAS_BASE_URL` is unset. `config global` prompts for both keys; `config init` asks for whichever is missing and saves it to the global config.
 
 ### Changed
@@ -19,6 +23,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ### Fixed
 
 - Missing credentials print a one-line error and exit 1 instead of a traceback.
+- `discussions update` date edits no longer publish drafts: Canvas publishes a draft topic when `lock_at` is set or cleared or `delayed_post_at` is cleared without `published` (verified live). dauber now resends the current state.
+- Table and plain output render square brackets literally; titles such as `[dauber-test]` or `[Title Here]` were swallowed as Rich markup.
+- Integration test `test_module_external_url.py` wrote to Canvas without `CANVAS_SANDBOX_WRITE_ENABLED=1`; all writing tests now share the gate.
 
 ## [0.1.16] - 2026-12-03
 

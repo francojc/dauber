@@ -5,6 +5,7 @@ from enum import Enum
 
 from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 
 console = Console()
 
@@ -29,15 +30,15 @@ def format_output(
     if fmt == OutputFormat.PLAIN:
         if isinstance(data, dict):
             for key, value in data.items():
-                console.print(f"{key}: {value}")
+                console.print(f"{key}: {value}", markup=False)
         elif isinstance(data, list):
             for item in data:
                 if isinstance(item, dict):
                     for key, value in item.items():
-                        console.print(f"{key}: {value}")
+                        console.print(f"{key}: {value}", markup=False)
                     console.print("---")
                 else:
-                    console.print(str(item))
+                    console.print(str(item), markup=False)
         return
 
     if fmt == OutputFormat.CSV:
@@ -65,5 +66,6 @@ def format_output(
     for col in cols:
         table.add_column(col)
     for row in data:
-        table.add_row(*(str(row.get(col, "")) for col in cols))
+        # Text cells: values are data, never Rich markup (e.g. "[Title Here]").
+        table.add_row(*(Text(str(row.get(col, ""))) for col in cols))
     console.print(table)

@@ -34,6 +34,24 @@ def _strip_html(text: str | None) -> str:
     return stripper.get_text()
 
 
+_DATE_FIELDS = frozenset({"delayed_post_at", "lock_at"})
+
+
+def _project_topic(t: dict[str, Any]) -> dict[str, Any]:
+    """Common projection for topic list/create/update output."""
+    return {
+        "id": t["id"],
+        "title": t.get("title", ""),
+        "published": t.get("published", False),
+        "posted_at": t.get("posted_at", ""),
+        "delayed_post_at": t.get("delayed_post_at"),
+        "lock_at": t.get("lock_at"),
+        "pinned": t.get("pinned", False),
+        "is_announcement": t.get("is_announcement", False),
+        "html_url": t.get("html_url", ""),
+    }
+
+
 async def list_discussions(
     client: CanvasClient,
     course_id: str,
@@ -60,16 +78,7 @@ async def list_discussions(
             status_code=exc.response.status_code,
         ) from exc
 
-    return [
-        {
-            "id": t["id"],
-            "title": t.get("title", ""),
-            "published": t.get("published", False),
-            "posted_at": t.get("posted_at", ""),
-            "is_announcement": t.get("is_announcement", False),
-        }
-        for t in topics
-    ]
+    return [_project_topic(t) for t in topics]
 
 
 async def get_discussion(
@@ -89,14 +98,11 @@ async def get_discussion(
             status_code=exc.response.status_code,
         ) from exc
 
+    raw_message = t.get("message", "") or ""
     return {
-        "id": t["id"],
-        "title": t.get("title", ""),
-        "message": _strip_html(t.get("message", "") or ""),
-        "published": t.get("published", False),
-        "posted_at": t.get("posted_at", ""),
-        "is_announcement": t.get("is_announcement", False),
-        "pinned": t.get("pinned", False),
+        **_project_topic(t),
+        "message": _strip_html(raw_message),
+        "message_html": raw_message,
         "discussion_type": t.get("discussion_type", ""),
     }
 
@@ -111,8 +117,14 @@ async def create_discussion(
     published: bool = False,
     pinned: bool = False,
     discussion_type: str | None = None,
+    delayed_post_at: str | None = None,
+    lock_at: str | None = None,
 ) -> dict[str, Any]:
-    """Create a new discussion topic in a course."""
+    """Create a new discussion topic in a course.
+
+    ``delayed_post_at`` keeps the topic hidden until that time (Canvas
+    publishes it then); ``lock_at`` closes it. Both are ISO 8601 strings.
+    """
     payload: dict[str, Any] = {
         "title": title,
         "message": message,
@@ -122,6 +134,10 @@ async def create_discussion(
     }
     if discussion_type is not None:
         payload["discussion_type"] = discussion_type
+    if delayed_post_at is not None:
+        payload["delayed_post_at"] = delayed_post_at
+    if lock_at is not None:
+        payload["lock_at"] = lock_at
 
     try:
         t = await client.request(
@@ -135,22 +151,36 @@ async def create_discussion(
             status_code=exc.response.status_code,
         ) from exc
 
-    return {
-        "id": t["id"],
-        "title": t.get("title", ""),
-        "published": t.get("published", False),
-        "is_announcement": t.get("is_announcement", False),
-    }
+    return _project_topic(t)
 
 
 async def update_discussion(
     client: CanvasClient,
     course_id: str,
     topic_id: str,
+    *,
+    clear_delayed_post_at: bool = False,
+    clear_lock_at: bool = False,
     **kwargs: Any,
 ) -> dict[str, Any]:
-    """Update an existing discussion topic. Only non-None kwargs are sent."""
+    """Update an existing discussion topic.
+
+    Only non-None kwargs are sent. Clear flags send an explicit ``null``.
+
+    Canvas publishes a draft topic whenever a date field is sent without
+    ``published`` (verified live 2026-12-03 on sandbox 23788: setting or
+    clearing ``lock_at``, clearing ``delayed_post_at``). Unless the caller
+    sets ``published``, the current state is fetched and resent so a date
+    edit never changes visibility.
+    """
     payload = {k: v for k, v in kwargs.items() if v is not None}
+    if clear_delayed_post_at:
+        payload["delayed_post_at"] = None
+    if clear_lock_at:
+        payload["lock_at"] = None
+    if "published" not in payload and _DATE_FIELDS & payload.keys():
+        current = await get_discussion(client, course_id, topic_id)
+        payload["published"] = bool(current["published"])
     if not payload:
         raise CanvasError("No fields to update.")
 
@@ -166,9 +196,4 @@ async def update_discussion(
             status_code=exc.response.status_code,
         ) from exc
 
-    return {
-        "id": t["id"],
-        "title": t.get("title", ""),
-        "published": t.get("published", False),
-        "is_announcement": t.get("is_announcement", False),
-    }
+    return _project_topic(t)

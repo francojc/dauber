@@ -48,8 +48,8 @@ It reports merged course config (local `./dauber/config.toml` over global `~/.co
 - Use `/tmp/dauber-*` for scratch. Persist snapshots inside the project only when the user wants them versioned, and never if they contain student data.
 - Resolve names to IDs by listing and matching. If more than one item matches, show the candidates and ask.
 - Known quirks:
-  - `config show` ignores `--format json`; use `scripts/context.py --json` instead.
-  - `discussions show` returns `message` with HTML stripped; it is not a faithful copy of the posted body.
+  - `discussions show` returns `message` with HTML stripped; use `message_html` for the posted body (Canvas may prepend a theme `<link>`; compare by containment, not equality).
+  - Announcements cannot be drafts. To prepare one without notifying students, use `--delayed-post-at`.
 
 See `references/commands.md` for the full command map with read/write classification.
 
@@ -72,7 +72,7 @@ Further rules:
 
 ## 5. Content format
 
-- Canvas bodies (pages, announcements, discussions, assignment descriptions) are HTML. dauber passes `--message` / `--body` through unchanged. **Never send raw Markdown.**
+- Canvas bodies (pages, announcements, discussions, assignment descriptions) are HTML. dauber passes `--message` / `--body` through unchanged. Prefer `--message-file` for anything longer than a sentence (no shell quoting). **Never send raw Markdown.**
 - Convert with Pandoc:
 
   ```bash

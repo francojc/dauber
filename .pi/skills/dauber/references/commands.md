@@ -1,6 +1,6 @@
 # dauber command map
 
-Generated against dauber 0.1.15. Verify flags with `dauber <group> <cmd> --help` if something fails.
+Generated against dauber 0.1.17 (unreleased). Verify flags with `dauber <group> <cmd> --help` if something fails.
 
 Global flags go **before** the group: `dauber --format json <group> <cmd> …`. All course-scoped commands accept `--course/-c CODE_OR_ID` and fall back to `canvas_course_id` from config.
 
@@ -12,7 +12,7 @@ Legend: **R** read-only · **W** writes to Canvas · **W!** destructive or stude
 |---|---|---|
 | `dauber --test` | R | Prints `Connected as …` |
 | `dauber --config` | R | Shows base URL and timeout; token is masked as `***` |
-| `dauber config show` | L | Merged config with sources; table only |
+| `dauber config show` | L | Merged config with sources; `--format json` → `{key: {value, source}}` |
 | `dauber config init [--base DIR]` | L | Interactive; writes `./dauber/config.toml` |
 | `dauber config global` | L | Interactive; writes global config |
 | `dauber commands install --pi [--global] [--overwrite]` | L | Installs these skills |
@@ -61,10 +61,10 @@ Legend: **R** read-only · **W** writes to Canvas · **W!** destructive or stude
 
 | Command | Kind | Notes |
 |---|---|---|
-| `discussions list [--announcements]` | R | |
-| `discussions show TOPIC_ID` | R | `message` is HTML-stripped |
-| `discussions create TITLE [--message HTML] [--announcement] [--publish] [--pinned]` | W / W! | `--announcement --publish` notifies students immediately |
-| `discussions update TOPIC_ID [--title] [--message HTML] [--publish/--unpublish] [--pin/--unpin]` | W | |
+| `discussions list [--announcements]` | R | Rows include `delayed_post_at`, `lock_at`, `pinned`, `html_url` |
+| `discussions show TOPIC_ID` | R | `message` is HTML-stripped; `message_html` is the raw body (Canvas may prepend a theme `<link>`) |
+| `discussions create TITLE [--message HTML \| --message-file F] [--announcement] [--publish] [--pinned] [--delayed-post-at ISO] [--lock-at ISO]` | W / W! | `--announcement --publish` notifies students immediately unless `--delayed-post-at` is set; announcements cannot be drafts |
+| `discussions update TOPIC_ID [--title] [--message HTML \| --message-file F] [--publish/--unpublish] [--pin/--unpin] [--delayed-post-at ISO \| --clear-delayed-post-at] [--lock-at ISO \| --clear-lock-at]` | W / W! | Date edits keep the current published state (dauber resends it; Canvas would otherwise publish drafts) |
 
 ## Rubrics
 
@@ -103,6 +103,6 @@ Legend: **R** read-only · **W** writes to Canvas · **W!** destructive or stude
 | `quizzes reports list\|show` | R | |
 | `quizzes reports create\|download` | R | Asks Canvas to generate a report (no course content changes); CSV may contain PII |
 
-## Not supported (as of 0.1.15)
+## Not supported (as of 0.1.17)
 
-- File uploads, QTI quiz import, scheduled (delayed-post) announcements, New Quizzes.
+- File uploads, QTI quiz import, New Quizzes.
