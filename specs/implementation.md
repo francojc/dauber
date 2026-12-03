@@ -1,7 +1,7 @@
 # Development Implementation Details
 
 **Project:** dauber
-**Status:** v0.1.15 published to PyPI; v0.1.16 in progress (Pi skills batch 1 on `feat/pi-skills`)
+**Status:** v0.1.15 published to PyPI; v0.1.16 (packaging fix + Pi skills batch 1) release-ready on `feat/pi-skills`
 **Last Updated:** 2026-12-03
 
 ## Architecture
@@ -258,7 +258,7 @@ dauber/
     - **Dependencies:** core/client.py, CanvasError
     - **Notes:** Includes `_strip_html()` for message cleanup.
       Supports `only_announcements` filter. Flat JSON payload
-      (no wrapper key). Planned v0.1.16 extension: scheduled announcement
+      (no wrapper key). Planned v0.1.17 extension: scheduled announcement
       publication, locking, message-file input, and richer projected fields.
 
 20. **cli/discussions.py**
@@ -521,7 +521,7 @@ Assignment validation tests strip ANSI styling before message assertions. JSON o
 
 The v0.1.14 release run failed tests and did not publish. The fixed push run passed but skipped publishing by design: `.github/workflows/ci.yml` gates publishing on a GitHub `release` event. Publish a new v0.1.15 release from the validated commit; preserve the existing v0.1.14 tag.
 
-### v0.1.16: Skill Packaging Fix + Pi Skills Batch 1 + Announcement Operations
+### v0.1.16: Skill Packaging Fix + Pi Skills Batch 1
 
 Full design in `specs/dauber-pi-skills-spec.md`.
 
@@ -539,6 +539,18 @@ Full design in `specs/dauber-pi-skills-spec.md`.
   and returns canned JSON; live reads in a course repo; live writes only in
   sandbox `4341`.
 
+### v0.1.17: Credential Command + Announcement Operations
+
+Credential command (full design in `specs/dauber-pi-skills-spec.md`):
+
+- Resolve the key in `DauberContext.config` (lazy): `CANVAS_API_KEY` env →
+  `CANVAS_API_KEY_COMMAND` env → global-config `canvas_api_key_command`.
+  Run with `shlex.split` + `subprocess.run` (no shell, timeout), first stdout
+  line. Global config only; ignore and warn if set locally.
+- `canvas_base_url` may come from global config when the env var is unset.
+- Missing/failed key source → one-line stderr error, exit 1 (fixes the
+  traceback defect).
+
 Announcement CLI operations:
 
 - Keep announcements in `discussions` service and CLI: Canvas represents them
@@ -549,8 +561,10 @@ Announcement CLI operations:
 - Expand output projections with scheduling, lock, pin, and URL metadata.
 - Update `canvas-announcements` helper (`announcement.py`) to `--message-file`
   once the CLI supports it.
+- `discussions show` adds `message_html` (raw Canvas HTML) alongside the
+  stripped `message`.
 
-### v0.1.17: Pi Skills Batch 2
+### v0.1.18: Pi Skills Batch 2
 
 - `canvas-pages`, `canvas-gradebook-sync`, `canvas-assignments`,
   `canvas-course-setup`; see spec for per-skill notes and acceptance criteria.
@@ -653,4 +667,7 @@ Announcement CLI operations:
 | 2026-12-03 | Hybrid skill layout: core `dauber` skill plus focused `canvas-*` workflow skills | Shared safety and config rules live in one place; workflow skills stay short and trigger reliably by name. | One monolithic skill with reference files (weaker routing); fully independent skills (duplicated rules drift) |
 | 2026-12-03 | Workflow writes go through helper scripts with `--confirm TOKEN` checked before any Canvas call, plus audit logs | Makes runs reproducible and makes the approval gate mechanical; derived from spa282 scripts that worked in practice. The token is a guard, not authorization; user approval stays in conversation. | Agent calls dauber write commands directly (no audit trail, easy to skip preview); interactive TTY prompts (do not work in agent shells) |
 | 2026-12-03 | Skill instructions in English; student-facing output in config `feedback_language` | Skills are shared across courses and languages; output must match each course. | Per-language skill copies (duplication) |
+| 2026-12-03 | Ship packaging fix + batch 1 alone as v0.1.16 | `commands install` is broken for every PyPI user; announcement ops need Canvas API verification and should not hold the fix | Bundle announcement ops into v0.1.16 (delays the fix) |
+| 2026-12-03 | API key: env first, then a configurable command in global config (e.g. `pass show API/CANVAS_API_KEY`) | Agent shells are fresh per call; per-repo `_env.sh` sourcing is boilerplate. Keeping env first preserves CI/sandbox use. Global-only prevents a cloned course repo from running arbitrary commands | Keep `_env.sh` only (boilerplate); store the key in config (plaintext secret); keyring library (new dependency, not how the user stores secrets) |
+| 2026-12-03 | `discussions show` adds `message_html` rather than a `--raw` flag | Additive field, no output-mode switch; skills get both forms from one call | `--raw` flag (another option to remember; changes the meaning of `message`) |
 | 2026-12-03 | Port spa282 `canvas-announcements` and remove legacy `discuss-announce` Pi skill | Ported skill has preview/approval/duplicate safeguards and real-use validation; two announcement skills would compete for routing. Claude command left untouched until v0.2.0. | Repair `discuss-announce` in place (weaker design, stale paths) |
