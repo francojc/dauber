@@ -1,7 +1,7 @@
 # Development Implementation Details
 
 **Project:** dauber
-**Status:** v0.1.15 published to PyPI; v0.1.16 (packaging fix + Pi skills batch 1) release-ready on `feat/pi-skills`
+**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations) in progress on `feat/credential-command`
 **Last Updated:** 2026-12-03
 
 ## Architecture

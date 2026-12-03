@@ -1,16 +1,16 @@
 # Development Project Progress
 
 **Project:** dauber
-**Status:** v0.1.15 published to PyPI; v0.1.16 (packaging fix + Pi skills batch 1) release-ready on `feat/pi-skills`
+**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations) in progress on `feat/credential-command`
 **Last Updated:** 2026-12-03
 
 ## Current Status Overview
 
 ### Development Phase
 
-- **Current Phase:** v0.1.16 – skill packaging fix + Pi skills batch 1 (release); next v0.1.17 – credential command + announcement operations
-- **Phase Progress:** Packaging fix and batch 1 skills (`dauber`, `canvas-announcements`) committed on `feat/pi-skills` (`3ff52ab`, single commit) and live-vetted read-only in spa282 on 2026-12-03. Announcement CLI operations moved to v0.1.17. Skill roadmap in `specs/dauber-pi-skills-spec.md`.
-- **Overall Project Progress:** Phases 0–6 + v0.1.0–v0.1.15 milestones
+- **Current Phase:** v0.1.17 – credential command + announcement operations
+- **Phase Progress:** v0.1.16 (packaging fix + Pi skills batch 1) released to PyPI 2026-12-03 (PR #10). v0.1.17 not started; design in `specs/dauber-pi-skills-spec.md` ("Credential command").
+- **Overall Project Progress:** Phases 0–6 + v0.1.0–v0.1.16 milestones
   complete; published on PyPI as 0.1.8, 0.1.9, 0.1.11–0.1.13, 0.1.15
 
 ### Recent Accomplishments
@@ -188,9 +188,8 @@ upstream by the 0.1.11 PyPI publish.
   `cli/quizzes.py`, 43 new tests, README + CHANGELOG entries; acceptance run
   exported all seven Fall 2025 autoevaluaciones with expected filenames.
 - v0.1.15 published to PyPI (GitHub release 2026-09-18).
-- v0.1.16 (active): packaging fix + Pi skills batch 1 – vetted; push, PR,
-  merge, tag
-- v0.1.17: credential command (`pass`), announcement operations, small CLI
+- v0.1.16 published to PyPI (PR #10, GitHub release 2026-12-03).
+- v0.1.17 (active): credential command (`pass`), announcement operations, small CLI
   fixes
 - v0.1.18: Pi skills batch 2 (pages, gradebook sync, assignments, course setup)
 - v0.2.0: agent-skill reset (canonical source, generated adapters, audit)
@@ -213,7 +212,7 @@ upstream by the 0.1.11 PyPI publish.
 
 - [x] v0.1.14: Assignment availability windows and Classic Quiz exports verified; tagged, not published to PyPI (release CI failed)
 - [x] v0.1.15: CI assertion and JSON-output fixes; carries v0.1.14 features to PyPI (published 2026-09-18)
-- [ ] v0.1.16: Skill packaging fix + Pi skills batch 1 (`dauber`, `canvas-announcements`)
+- [x] v0.1.16: Skill packaging fix + Pi skills batch 1 (`dauber`, `canvas-announcements`) – published 2026-12-03
 - [ ] v0.1.17: Credential command (`canvas_api_key_command`, e.g. `pass`) + announcement operations (`--message-file`, scheduling/locking, richer outputs, `message_html`) + clean missing-credential error + `config show --format json`
 - [ ] v0.1.18: Pi skills batch 2 — `canvas-pages`, `canvas-gradebook-sync`, `canvas-assignments`, `canvas-course-setup`
 - [ ] v0.2.0: Agent skill reset — batch 3 skills (`canvas-assess`, `canvas-snapshot`, `canvas-dates`, `canvas-rubrics`, `canvas-quiz-reports`), legacy removal, Claude adapter decision, CI command smoke tests
@@ -263,7 +262,7 @@ upstream by the 0.1.11 PyPI publish.
 ### Open Defects
 
 - **Critical:** 0
-- **High:** 1 – `commands install` fails on PyPI installs (wheel lacks agent files); fixed on `feat/pi-skills`, ships in v0.1.16
+- **High:** 0 (`commands install` on PyPI installs fixed in v0.1.16)
 - **Medium:** 0
 - **Low:** 3 – `config show` ignores `--format json`; missing `CANVAS_API_KEY` raises a traceback instead of a clean error; `discussions show` strips HTML from `message`
 
@@ -331,7 +330,7 @@ upstream by the 0.1.11 PyPI publish.
 
 ### In Progress
 
-- v0.1.16 release: wheel packaging fix + Pi skills batch 1 (`dauber`, `canvas-announcements`) – committed and vetted; awaiting push, PR, merge, tag
+- v0.1.17: credential command + announcement operations (branch `feat/credential-command`)
 
 ### Planned
 
@@ -435,14 +434,12 @@ upstream by the 0.1.11 PyPI publish.
 
 ### Immediate Actions (Next Session)
 
-Working branch: `feat/pi-skills`. Spec: `specs/dauber-pi-skills-spec.md`.
+Working branch: `feat/credential-command`. Spec: `specs/dauber-pi-skills-spec.md`.
 
-- [x] Batch 1 committed (`3ff52ab`; kept as one commit rather than the planned two)
-- [x] Live-vet batch 1 in spa282 (read-only): preflight, preview, `--check-remote`, publish guard
-- [ ] Bump to 0.1.16, CHANGELOG release section, wheel smoke test
-- [ ] Push, open PR, merge; tag `v0.1.16` + GitHub release (publishes to PyPI)
-- [ ] `dauber commands install --pi --global` from 0.1.16, then delete `spa282/.pi/skills/canvas-announcements`
-- [ ] Branch `feat/credential-command` for v0.1.17
+- [x] v0.1.16 released (PR #10, tag `v0.1.16`, PyPI 2026-12-03); global skills installed from PyPI; spa282 local `canvas-announcements` copy removed (staged in spa282, not committed)
+- [ ] Credential command: config resolution + tests (TDD), clean missing-key error
+- [ ] Decide base-URL default (error vs. illinois.edu fallback)
+- [ ] Update `dauber` skill credentials section and `context.py` key-source report
 
 ### Medium-term Goals (Next Few Sessions)
 
@@ -465,12 +462,13 @@ Working branch: `feat/pi-skills`. Spec: `specs/dauber-pi-skills-spec.md`.
 
 ### Next Release
 
-v0.1.16: skill packaging fix, Pi skills batch 1 (`dauber`, `canvas-announcements`). Then v0.1.17: credential command + announcement operations.
+v0.1.17: credential command + announcement operations.
 
 ### Release History
 
 | Version | Date       | Key Changes                                              |
 |---------|------------|----------------------------------------------------------|
+| 0.1.16  | 2026-12-03 | Agent skills bundled in wheel (`commands install` fix); Pi skills `dauber` + `canvas-announcements` |
 | 0.1.15  | 2026-09-18 | CI assertion and JSON-output fixes; carries v0.1.14 features to PyPI |
 | 0.1.14  | 2026-09-17 | Assignment availability windows; Classic Quiz report export; tagged, not published to PyPI (CI failed) |
 | 0.1.13  | 2026-08-20 | Assignment-group metadata in list/show                    |
