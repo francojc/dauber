@@ -620,7 +620,22 @@ Install for Pi in current project:
 dauber commands install --pi
 ```
 
-Skills included:
+Install for Pi globally (`~/.pi/agent/skills/`):
+
+```bash
+dauber commands install --pi --global
+```
+
+Pi skills include their helper scripts and reference files. Start with these two:
+
+| Pi skill | What it does |
+|---|---|
+| `dauber` | Core conventions loaded before any Canvas task: config preflight (`scripts/context.py`), credentials, read vs. write commands, Markdown → HTML, FERPA, preview → approval → confirm write protocol |
+| `canvas-announcements` | Dated Markdown (`_anuncios/YYYY-MM-DD-name.md`) → Pandoc HTML → preview → approved publish, with duplicate checks and a `.canvas-announcements.jsonl` audit log |
+
+The other Pi skills mirror the Claude Code commands below and are being migrated to the same conventions.
+
+Claude Code commands:
 
 | Skill | What it does |
 |---|---|

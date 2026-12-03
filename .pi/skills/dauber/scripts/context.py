@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Print a read-only preflight summary for dauber work in the current project.
+
+Reports merged course config (local ./dauber/config.toml over global
+$XDG_CONFIG_HOME/dauber/config.toml), whether Canvas credentials are present
+(never their values), and whether required tools are on PATH.
+
+Usage:
+  python3 context.py [--base DIR] [--json] [--require pandoc ...]
+
+Exit codes: 0 ready, 1 something required is missing.
+Never calls Canvas. Never prints secrets.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import sys
+import tomllib
+from pathlib import Path
+
+# Keys skills rely on. Values are not secret.
+COURSE_KEYS = [
+    "canvas_course_id",
+    "course_code",
+    "course_title",
+    "term",
+    "year",
+    "level",
+    "feedback_language",
+    "formality",
+    "language_learning",
+    "language_level",
+    "anonymize",
+    "name",
+    "institution",
+]
+
+
+def read_toml(path: Path) -> dict:
+    if not path.is_file():
+        return {}
+    try:
+        with path.open("rb") as fh:
+            return tomllib.load(fh)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        print(f"warning: cannot parse {path}: {exc}", file=sys.stderr)
+        return {}
+
+
+def find_local_config(base: Path) -> Path | None:
+    """Walk up from *base* to the first directory containing dauber/config.toml."""
+    for d in [base, *base.parents]:
+        candidate = d / "dauber" / "config.toml"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def global_config_path() -> Path:
+    xdg = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(xdg) / "dauber" / "config.toml"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--base", type=Path, default=Path.cwd())
+    ap.add_argument("--json", action="store_true", help="machine-readable output")
+    ap.add_argument(
+        "--require",
+        action="append",
+        default=[],
+        metavar="TOOL",
+        help="extra executable that must be on PATH (repeatable), e.g. pandoc",
+    )
+    args = ap.parse_args()
+
+    base = args.base.resolve()
+    local_path = find_local_config(base)
+    global_path = global_config_path()
+    local_cfg = read_toml(local_path) if local_path else {}
+    global_cfg = read_toml(global_path)
+
+    course: dict[str, dict] = {}
+    for key in COURSE_KEYS:
+        if key in local_cfg:
+            course[key] = {"value": local_cfg[key], "source": "local"}
+        elif key in global_cfg:
+            course[key] = {"value": global_cfg[key], "source": "global"}
+
+    project_root = local_path.parent.parent if local_path else None
+    env_helpers = []
+    if project_root:
+        env_helpers = sorted(
+            str(p.relative_to(project_root))
+            for p in project_root.rglob("_env.sh")
+            if ".git" not in p.parts and "_site" not in p.parts
+        )[:5]
+
+    tools = {t: bool(shutil.which(t)) for t in ["dauber", *args.require]}
+    creds = {
+        "CANVAS_API_KEY": bool(os.environ.get("CANVAS_API_KEY")),
+        "CANVAS_BASE_URL": os.environ.get("CANVAS_BASE_URL") or None,
+    }
+
+    problems = []
+    if not tools["dauber"]:
+        problems.append("dauber not on PATH")
+    for t in args.require:
+        if not tools[t]:
+            problems.append(f"{t} not on PATH")
+    if "canvas_course_id" not in course:
+        problems.append(
+            "no canvas_course_id (run `dauber config init` or pass --course)"
+        )
+    if not creds["CANVAS_API_KEY"]:
+        problems.append("CANVAS_API_KEY not set in environment")
+    if not creds["CANVAS_BASE_URL"]:
+        problems.append(
+            "CANVAS_BASE_URL not set (dauber falls back to its default host)"
+        )
+
+    report = {
+        "project_root": str(project_root) if project_root else None,
+        "local_config": str(local_path) if local_path else None,
+        "global_config": str(global_path) if global_path.is_file() else None,
+        "course": {k: v["value"] for k, v in course.items()},
+        "sources": {k: v["source"] for k, v in course.items()},
+        "credentials": {
+            "CANVAS_API_KEY": "set" if creds["CANVAS_API_KEY"] else "missing",
+            "CANVAS_BASE_URL": creds["CANVAS_BASE_URL"] or "missing",
+        },
+        "env_helpers": env_helpers,
+        "tools": tools,
+        "problems": problems,
+    }
+
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False, default=str))
+    else:
+        print("=== dauber context ===")
+        print(
+            f"Project root:  {report['project_root'] or '(no ./dauber/config.toml found)'}"
+        )
+        print(f"Local config:  {report['local_config'] or '-'}")
+        print(f"Global config: {report['global_config'] or '-'}")
+        print("Course:")
+        for k, v in course.items():
+            print(f"  {k:<18} {v['value']!s:<40} [{v['source']}]")
+        print("Credentials:")
+        for k, v in report["credentials"].items():
+            print(f"  {k:<18} {v}")
+        if env_helpers:
+            print("Env helpers (source one to load credentials):")
+            for h in env_helpers:
+                print(f"  {h}")
+        print("Tools:")
+        for k, v in tools.items():
+            print(f"  {k:<18} {'ok' if v else 'MISSING'}")
+        if problems:
+            print("Problems:")
+            for p in problems:
+                print(f"  - {p}")
+        else:
+            print("Ready.")
+
+    hard = [p for p in problems if not p.startswith("CANVAS_BASE_URL")]
+    return 1 if hard else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

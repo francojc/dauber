@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+"""Preview and optionally publish a Markdown Canvas announcement via dauber.
+
+Source file: <dir>/YYYY-MM-DD-brief-name.md, first nonblank line an ATX heading
+(becomes the title), body below it (GitHub-Flavored Markdown).
+
+Default mode is preview only: no Canvas calls. With --check-remote, lists
+existing announcements (read-only) to flag duplicates. With
+--publish --confirm PUBLISH, posts the announcement and appends an audit
+record to <dir>/.canvas-announcements.jsonl.
+
+Usage:
+  announcement.py SOURCE.md [--course ID] [--html-out FILE] [--check-remote]
+  announcement.py SOURCE.md --publish --confirm PUBLISH [--allow-duplicate]
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+from typing import NoReturn
+
+FILENAME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
+HEADING_RE = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$")
+LOCAL_IMAGE_RE = re.compile(r"!\[[^\]]*\]\((?!https?://)([^)\s]+)")
+LOG_NAME = ".canvas-announcements.jsonl"
+
+
+def fail(message: str) -> NoReturn:
+    sys.stdout.flush()
+    print(f"error: {message}", file=sys.stderr)
+    raise SystemExit(2)
+
+
+# --------------------------------------------------------------------------- config
+
+
+def load_config(start: Path) -> dict:
+    """Merge global then local dauber config (local wins). Walks up from *start*."""
+    merged: dict = {}
+    xdg = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    paths = [Path(xdg) / "dauber" / "config.toml"]
+    for d in [start, *start.parents]:
+        if (d / "dauber" / "config.toml").is_file():
+            paths.append(d / "dauber" / "config.toml")
+            break
+    for p in paths:
+        if p.is_file():
+            try:
+                with p.open("rb") as fh:
+                    merged.update(tomllib.load(fh))
+            except (OSError, tomllib.TOMLDecodeError) as exc:
+                fail(f"cannot parse {p}: {exc}")
+    return merged
+
+
+# --------------------------------------------------------------------------- source
+
+
+def parse_source(path: Path) -> tuple[str, str, str]:
+    """Return (date, title, markdown body)."""
+    if path.suffix.lower() != ".md":
+        fail("source must be a Markdown file")
+
+    match = FILENAME_RE.fullmatch(path.name)
+    if not match:
+        fail("filename must match YYYY-MM-DD-brief-name.md (lowercase, hyphens)")
+    try:
+        dt.date.fromisoformat(match.group(1))
+    except ValueError:
+        fail("filename contains invalid date")
+
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        fail(f"cannot read source: {exc}")
+
+    lines = text.splitlines()
+    first = next((i for i, line in enumerate(lines) if line.strip()), None)
+    if first is None:
+        fail("source is empty")
+
+    heading = HEADING_RE.fullmatch(lines[first].strip())
+    if not heading:
+        fail(
+            "first nonblank line must be an ATX heading, such as ## Announcement title"
+        )
+
+    title = heading.group(1).strip()
+    body = "\n".join(lines[:first] + lines[first + 1 :]).strip()
+    if not body:
+        fail("announcement body is empty")
+    return match.group(1), title, body + "\n"
+
+
+def render(body: str) -> str:
+    pandoc = shutil.which("pandoc")
+    if pandoc is None:
+        fail("Pandoc not found; refusing to send raw Markdown")
+
+    result = subprocess.run(
+        [pandoc, "--from=gfm", "--to=html5", "--wrap=none"],
+        input=body,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        fail(f"Pandoc conversion failed: {result.stderr.strip() or 'unknown error'}")
+    html = result.stdout.strip()
+    if not html:
+        fail("Pandoc produced empty HTML")
+    return html + "\n"
+
+
+def digest(title: str, html: str) -> str:
+    return hashlib.sha256(f"{title}\n{html}".encode()).hexdigest()[:16]
+
+
+# --------------------------------------------------------------------------- canvas
+
+
+def dauber_json(args: list[str]) -> object:
+    """Run a read-only dauber command, capturing JSON via a temp file."""
+    dauber = shutil.which("dauber")
+    if dauber is None:
+        fail("dauber not found on PATH")
+    with tempfile.NamedTemporaryFile("w+", suffix=".json", prefix="dauber-") as tmp:
+        result = subprocess.run(
+            [dauber, "--format", "json", *args],
+            stdout=tmp,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        if result.returncode != 0:
+            last = (result.stderr.strip().splitlines() or ["unknown error"])[-1]
+            fail(f"dauber {' '.join(args[:2])} failed: {last}")
+        tmp.seek(0)
+        try:
+            return json.load(tmp)
+        except json.JSONDecodeError:
+            fail("dauber returned non-JSON output")
+
+
+def remote_duplicates(course: str, title: str) -> list[dict]:
+    data = dauber_json(["discussions", "list", "--announcements", "--course", course])
+    if not isinstance(data, list):
+        return []
+    norm = title.casefold().strip()
+    return [a for a in data if str(a.get("title", "")).casefold().strip() == norm]
+
+
+def local_log(log_path: Path) -> list[dict]:
+    if not log_path.is_file():
+        return []
+    out = []
+    for line in log_path.read_text(encoding="utf-8").splitlines():
+        try:
+            out.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+# --------------------------------------------------------------------------- output
+
+
+def print_preview(
+    source: Path,
+    course: str,
+    cfg: dict,
+    date: str,
+    title: str,
+    html: str,
+    warnings: list[str],
+) -> None:
+    print("=== Canvas announcement preview ===")
+    print(f"Source:   {source}")
+    print(f"Course:   {course} ({cfg.get('course_code', '?')})")
+    print(f"Language: {cfg.get('feedback_language') or '(not set)'}")
+    print(f"Dated:    {date}")
+    print(f"Title:    {title}")
+    print("--- HTML body ---")
+    print(html, end="")
+    print("=== End preview ===")
+    for w in warnings:
+        print(f"WARNING: {w}")
+
+
+def publish(course: str, title: str, html: str, pinned: bool) -> dict:
+    dauber = shutil.which("dauber")
+    if dauber is None:
+        fail("dauber not found on PATH")
+    command = [
+        dauber, "--format", "json", "discussions", "create",
+        "--course", course, title,
+        "--message", html,
+        "--announcement", "--publish",
+    ]  # fmt: skip
+    if pinned:
+        command.append("--pinned")
+    result = subprocess.run(command, text=True, capture_output=True, check=False)
+    if result.returncode != 0:
+        last = (result.stderr.strip().splitlines() or ["unknown error"])[-1]
+        print(result.stdout, end="")
+        fail(f"publish failed: {last}")
+    print(result.stdout, end="")
+    try:
+        return json.loads(result.stdout)
+    except json.JSONDecodeError:
+        return {}
+
+
+# --------------------------------------------------------------------------- main
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("source", type=Path, help="dated Markdown source")
+    ap.add_argument(
+        "--course", help="Canvas course code or ID (default: config canvas_course_id)"
+    )
+    ap.add_argument("--html-out", type=Path, help="also write generated HTML here")
+    ap.add_argument(
+        "--check-remote",
+        action="store_true",
+        help="read-only duplicate check on Canvas",
+    )
+    ap.add_argument(
+        "--publish",
+        action="store_true",
+        help="post to Canvas (requires --confirm PUBLISH)",
+    )
+    ap.add_argument("--confirm", help="must be exactly PUBLISH")
+    ap.add_argument("--pinned", action="store_true", help="pin the announcement")
+    ap.add_argument(
+        "--allow-duplicate", action="store_true", help="publish even if already posted"
+    )
+    args = ap.parse_args()
+
+    if args.publish and args.confirm != "PUBLISH":
+        fail(
+            "publishing requires --confirm PUBLISH (only after user approval of this preview)"
+        )
+
+    source = args.source.resolve()
+    cfg = load_config(source.parent)
+    course = args.course or (
+        str(cfg["canvas_course_id"]) if "canvas_course_id" in cfg else None
+    )
+    if not course:
+        fail("no course: pass --course or set canvas_course_id in dauber/config.toml")
+
+    date, title, body = parse_source(source)
+    html = render(body)
+    if args.html_out:
+        try:
+            args.html_out.write_text(html, encoding="utf-8")
+        except OSError as exc:
+            fail(f"cannot write HTML output: {exc}")
+
+    warnings: list[str] = []
+    for img in LOCAL_IMAGE_RE.findall(body):
+        warnings.append(f"local image will not upload: {img}")
+    if date < dt.date.today().isoformat():
+        warnings.append(f"source is dated {date}, before today")
+
+    log_path = source.parent / LOG_NAME
+    sha = digest(title, html)
+    prior = [r for r in local_log(log_path) if r.get("source") == source.name]
+    if prior:
+        last = prior[-1]
+        same = "identical content" if last.get("sha") == sha else "different content"
+        warnings.append(
+            f"already published from this file on {last.get('published_at')} "
+            f"(id {last.get('id')}, {same})"
+        )
+
+    dupes: list[dict] = []
+    if args.check_remote or args.publish:
+        dupes = remote_duplicates(course, title)
+        for d in dupes:
+            warnings.append(
+                f"Canvas already has an announcement with this title (id {d.get('id')}, "
+                f"posted {d.get('posted_at') or 'unknown'})"
+            )
+
+    print_preview(source, course, cfg, date, title, html, warnings)
+
+    if not args.publish:
+        return
+
+    if (dupes or prior) and not args.allow_duplicate:
+        fail(
+            "possible duplicate; re-run with --allow-duplicate only if the user confirms"
+        )
+
+    print("Publishing live announcement (students are notified)...")
+    response = publish(course, title, html, args.pinned)
+
+    record = {
+        "published_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "source": source.name,
+        "course": course,
+        "title": title,
+        "sha": sha,
+        "id": response.get("id"),
+        "published": response.get("published"),
+    }
+    with log_path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    print(f"Logged to {log_path}")
+
+
+if __name__ == "__main__":
+    main()

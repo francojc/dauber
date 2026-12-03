@@ -1,17 +1,17 @@
 # Development Project Progress
 
 **Project:** dauber
-**Status:** v0.1.14 tagged, not published to PyPI; v0.1.15 release preparation
-**Last Updated:** 2026-09-18
+**Status:** v0.1.15 published to PyPI; v0.1.16 in progress (Pi skills batch 1 on `feat/pi-skills`)
+**Last Updated:** 2026-12-03
 
 ## Current Status Overview
 
 ### Development Phase
 
-- **Current Phase:** v0.1.15 release preparation
-- **Phase Progress:** Assignment availability windows and Classic Quiz exports implemented and verified. v0.1.14 release failed CI; v0.1.15 carries its features plus ANSI-sensitive test and JSON-output fixes. Announcement operations move to v0.1.16; v0.2.0 skill reset unchanged.
-- **Overall Project Progress:** Phases 0–6 + v0.1.0–v0.1.13 milestones
-  complete; published on PyPI as 0.1.8, 0.1.9, 0.1.11–0.1.13
+- **Current Phase:** v0.1.16 – skill packaging fix, Pi skills batch 1, announcement operations
+- **Phase Progress:** Packaging fix and batch 1 skills (`dauber`, `canvas-announcements`) implemented on branch `feat/pi-skills`, uncommitted, pending live vetting. Announcement CLI operations not started. Skill roadmap in `specs/dauber-pi-skills-spec.md`.
+- **Overall Project Progress:** Phases 0–6 + v0.1.0–v0.1.15 milestones
+  complete; published on PyPI as 0.1.8, 0.1.9, 0.1.11–0.1.13, 0.1.15
 
 ### Recent Accomplishments
 
@@ -41,6 +41,27 @@
   slug-based IDs), discussions service (list, get, create, update
   with announcement support), CLI sub-apps for all three, HTML
   stripping in pages and discussions, 210 tests passing, ruff clean
+
+### Recent Accomplishments (v0.1.16, in progress – 2026-12-03)
+
+- Diagnosed `dauber commands install --pi` failure on PyPI 0.1.15
+  (`Source not found: …/python3.14/.pi/skills/assess-setup/SKILL.md`): wheel
+  contained only `src/dauber`. Claude install path had the same latent bug.
+- Fixed packaging: hatch `force-include` bundles `.pi/skills` and
+  `.claude/commands` under `dauber/_bundled/`; `commands.py` resolves bundled
+  first, repo tree second; Pi skills discovered and copied as whole directories.
+  Verified by building the wheel and installing with `uvx --isolated`.
+- Brainstormed skill catalog from spa282 course use (11 candidates, 3 batches);
+  recorded in `specs/dauber-pi-skills-spec.md`
+- Added core skill `dauber` (SKILL.md, `scripts/context.py`,
+  `references/commands.md`)
+- Ported `canvas-announcements` from spa282: config-driven course, guard
+  checked before Canvas calls, local + remote duplicate detection, JSONL audit
+  log; removed legacy `discuss-announce` Pi skill
+- Verified helper guards with a stub `dauber` on PATH; `pi -p --skill …` loads
+  both skills without warnings
+- README, CHANGELOG (Unreleased), AGENTS.md updated
+- 366 unit tests passing, 4 deselected; ruff clean (including `.pi/skills`)
 
 ### Recent Accomplishments (v0.1.6)
 
@@ -160,10 +181,12 @@ upstream by the 0.1.11 PyPI publish.
 - v0.1.14 quiz export implemented 2026-09-16: `services/quizzes.py`,
   `cli/quizzes.py`, 43 new tests, README + CHANGELOG entries; acceptance run
   exported all seven Fall 2025 autoevaluaciones with expected filenames.
-- Pending: tag and publish v0.1.15 from the validated commit; v0.1.14 is tagged but its release failed CI before PyPI publishing.
-- v0.1.16: announcement operations (scheduling, locking, message-file input)
+- v0.1.15 published to PyPI (GitHub release 2026-09-18).
+- v0.1.16 (active): Pi skills batch 1 on `feat/pi-skills` – vet live, commit,
+  then announcement operations (scheduling, locking, message-file input)
+- v0.1.17: Pi skills batch 2 (pages, gradebook sync, assignments, course setup)
 - v0.2.0: agent-skill reset (canonical source, generated adapters, audit)
-- 319 unit tests passing (4 live-sandbox integration tests deselected by
+- 366 unit tests passing (4 live-sandbox integration tests deselected by
   default)
 
 
@@ -181,9 +204,10 @@ upstream by the 0.1.11 PyPI publish.
 ### Upcoming Milestones
 
 - [x] v0.1.14: Assignment availability windows and Classic Quiz exports verified; tagged, not published to PyPI (release CI failed)
-- [ ] v0.1.15: CI assertion and JSON-output fixes; carry v0.1.14 features to PyPI; pending release
-- [ ] v0.1.16: Announcement operations — scheduling/locking API verification, `--message-file`, richer outputs, repaired announcement skill
-- [ ] v0.2.0: Agent skill reset — audit, remove low-value wrappers, canonical source + generated Claude/Pi adapters, CI command smoke tests
+- [x] v0.1.15: CI assertion and JSON-output fixes; carries v0.1.14 features to PyPI (published 2026-09-18)
+- [ ] v0.1.16: Skill packaging fix + Pi skills batch 1 (`dauber`, `canvas-announcements`) + announcement operations (scheduling/locking, `--message-file`, richer outputs)
+- [ ] v0.1.17: Pi skills batch 2 — `canvas-pages`, `canvas-gradebook-sync`, `canvas-assignments`, `canvas-course-setup`
+- [ ] v0.2.0: Agent skill reset — batch 3 skills (`canvas-assess`, `canvas-snapshot`, `canvas-dates`, `canvas-rubrics`, `canvas-quiz-reports`), legacy removal, Claude adapter decision, CI command smoke tests
 - [x] 0.1.0 release (tagged)
 - [x] Phase 6: Polish (shell completion, README, docs) -- complete
 - [x] v0.1.10: Pyright type-checking + CI, module-item validation fixes, sandbox CRUD verification — complete
@@ -211,7 +235,7 @@ upstream by the 0.1.11 PyPI publish.
 
 ### Test Results
 
-- **Unit Tests:** 363 passing (verified 2026-09-18)
+- **Unit Tests:** 366 passing on `feat/pi-skills` (verified 2026-12-03); 363 on main (2026-09-18)
   - services: quizzes 21
   - cli: quizzes 22
   - core: config 4, client 11, cache 9, config_files 9
@@ -219,7 +243,7 @@ upstream by the 0.1.11 PyPI publish.
     assessments 30, modules 14, pages 15, discussions 15
   - cli: courses 9, assignments 9, rubrics 15, grading 14,
     assessments 13, modules 11, pages 12, discussions 12,
-    config 8, config_defaults 14, commands 10, output 6
+    config 8, config_defaults 14, commands 13, output 6
   - smoke: 3
 - **Integration Tests:** 4 passing against sandbox course `4341` on
   2026-09-15 (assignment availability, connectivity, ExternalUrl, module
@@ -230,9 +254,9 @@ upstream by the 0.1.11 PyPI publish.
 ### Open Defects
 
 - **Critical:** 0
-- **High:** 0
+- **High:** 1 – `commands install` fails on PyPI installs (wheel lacks agent files); fixed on `feat/pi-skills`, unreleased
 - **Medium:** 0
-- **Low:** 0
+- **Low:** 3 – `config show` ignores `--format json`; missing `CANVAS_API_KEY` raises a traceback instead of a clean error; `discussions show` strips HTML from `message`
 
 ## Feature Progress
 
@@ -298,7 +322,7 @@ upstream by the 0.1.11 PyPI publish.
 
 ### In Progress
 
-(none)
+- Pi skills batch 1 (`dauber`, `canvas-announcements`) and wheel packaging fix – implemented, pending live vetting and commit
 
 ### Planned
 
@@ -310,8 +334,9 @@ upstream by the 0.1.11 PyPI publish.
 - Add `dauber quizzes` (Classic Quiz reports) without new core-layer changes:
   reuse `CanvasClient.get_paginated()`, bracket-notation `form_data`, and
   `CanvasClient.download()`.
-- Hold any `quizzes-export` agent skill until after the v0.2.0 skill reset; a
-  skill added now would be rewritten during canonical-source migration.
+- Quiz-report skill is S9 `canvas-quiz-reports` in batch 3 (v0.2.0); see
+  `specs/dauber-pi-skills-spec.md`.
+- Pi skills batch 2 (v0.1.17) and batch 3 (v0.2.0) per the skills spec.
 - Do not overload omitted update date options as clears. Use explicit clear
   flags that send `null` to Canvas.
 
@@ -323,6 +348,12 @@ upstream by the 0.1.11 PyPI publish.
 
 ### Known Debt
 
+- Legacy Pi skills (assess-*, assignments-create, content-publish,
+  course-overview, course-setup, grading-overview, rubrics-create) still
+  reference `.claude/` paths and slash commands; each is replaced by a
+  `canvas-*` skill in batches 2–3.
+- Skill helper scripts (`.pi/skills/*/scripts/*.py`) are not yet in CI; tested
+  manually with a stub `dauber`.
 - Bundled Claude and Pi skills duplicate content and have drifted from current
   CLI syntax: several use positional course arguments removed in v0.1.4.
   v0.2.0 resolves this with canonical source, generated adapters, and CI
@@ -370,6 +401,11 @@ upstream by the 0.1.11 PyPI publish.
 
 ### Lessons Learned
 
+- Test packaging from a built wheel, not the repo: `commands install` worked
+  in every dev checkout and failed for every PyPI user since v0.1.8
+- Agent shells are fresh per call: credentials must be sourced in the same
+  command as `dauber`; interactive prompts do not work, so guards must be flags
+
 - Mock httpx at transport level, not with monkeypatching -- cleaner
   and tests actual request construction
 - Parse URL params from the request object, not string matching
@@ -387,30 +423,39 @@ upstream by the 0.1.11 PyPI publish.
 
 ### Immediate Actions (Next Session)
 
-- Validate v0.1.15, tag the fixed commit, and publish a GitHub release. Confirm PyPI upload; push-only CI intentionally skips publishing.
+Working branch: `feat/pi-skills`. Spec: `specs/dauber-pi-skills-spec.md`.
+
+- [ ] Review the uncommitted diff (`git status`; new `.pi/skills/dauber/`, `.pi/skills/canvas-announcements/`)
+- [ ] Live-vet batch 1 in spa282: `python3 .pi/skills/dauber/scripts/context.py --require pandoc`; announcement preview; `--check-remote` with `_env.sh` sourced in the same command
+- [ ] Commit as two commits (`fix(commands): …`, `feat(skills): …`), push, open PR
+- [ ] `dauber commands install --pi --global` from the branch (`uv tool install --editable .`), then delete `spa282/.pi/skills/canvas-announcements`
 
 ### Medium-term Goals (Next Few Sessions)
 
-- Implement v0.1.16 announcement operations after Canvas API verification.
+- Implement v0.1.16 announcement operations after Canvas API verification; switch `announcement.py` to `--message-file`.
+- Add CI tests for skill helper scripts (stub `dauber`).
+- Pi skills batch 2 (v0.1.17).
 - Complete v0.2.0 skill audit and canonical-source design.
 - Consider coverage threshold after one more baseline release.
 
 ### Decisions Needed
 
-- Which non-assessment skills survive v0.2.0 audit: retain only workflows
-  demonstrating repeated migration value.
+- Release mapping: batch 1 in v0.1.16 with announcement ops, or ship the packaging fix alone as v0.1.16 now (it fixes a broken user-facing command)?
+- Claude Code: install the same skill directories to `.claude/skills/`, or keep generated slash commands (v0.2.0)?
+- Audit log location: next to source (current) or one `dauber/logs/` per course repo?
+- Resolved 2026-12-03: which skills survive – superseded by the skill catalog in `specs/dauber-pi-skills-spec.md`.
 
 ## Release Planning
 
 ### Next Release
 
-v0.1.15: CI Fixes + PyPI Release Recovery. Includes verified v0.1.14 features (sandbox course `4341`; live export on course `74806`). Pending validated tag, GitHub release, and successful PyPI publishing. Preserve v0.1.14 tag.
+v0.1.16: skill packaging fix, Pi skills batch 1 (`dauber`, `canvas-announcements`), announcement operations.
 
 ### Release History
 
 | Version | Date       | Key Changes                                              |
 |---------|------------|----------------------------------------------------------|
-| 0.1.15  | Pending | CI assertion and JSON-output fixes; carries v0.1.14 features to PyPI |
+| 0.1.15  | 2026-09-18 | CI assertion and JSON-output fixes; carries v0.1.14 features to PyPI |
 | 0.1.14  | 2026-09-17 | Assignment availability windows; Classic Quiz report export; tagged, not published to PyPI (CI failed) |
 | 0.1.13  | 2026-08-20 | Assignment-group metadata in list/show                    |
 | 0.1.12  | 2026-08-20 | ExternalUrl module-item CRUD, bracket-notation form encoding |

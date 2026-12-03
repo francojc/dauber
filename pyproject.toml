@@ -48,6 +48,15 @@ dauber = "dauber.cli.app:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/dauber"]
 
+# Ship agent skills inside the wheel so `dauber commands install` works from
+# PyPI/uv installs, not only from a source checkout.
+[tool.hatch.build.targets.wheel.force-include]
+".pi/skills" = "dauber/_bundled/pi-skills"
+".claude/commands" = "dauber/_bundled/claude-commands"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", ".pi/skills", ".claude/commands", "README.md", "CHANGELOG.md", "LICENSE"]
+
 [dependency-groups]
 dev = ["pyright>=1.1", "pytest>=8.0", "pytest-asyncio>=0.24", "pytest-cov>=6.0", "ruff>=0.8"]
 

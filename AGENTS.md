@@ -29,7 +29,9 @@ tests/
 ├── discuss/       # Announcement drafting and posting
 └── grading/       # Grade distribution analysis
 
-.pi/skills/        # Pi Agent Skills format (installed with `dauber commands install --pi`)
+.pi/skills/        # Pi Agent Skills (dirs with SKILL.md + scripts/references); bundled
+                   # into the wheel at dauber/_bundled/ via pyproject force-include.
+                   # `dauber` = shared core; workflow skills reference it.
 ```
 
 ## Architecture
