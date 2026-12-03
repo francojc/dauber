@@ -453,7 +453,7 @@ uv run python -m pytest --cov=dauber --cov-report=term-missing tests/
 
 # Opt-in Canvas sandbox integration tests; creates and deletes temporary unpublished content
 # (command-line -m overrides addopts = "-m 'not integration'"; add -rs to see skip reasons)
-CANVAS_SANDBOX_COURSE_ID=4341 CANVAS_SANDBOX_WRITE_ENABLED=1 \
+CANVAS_SANDBOX_COURSE_ID=23788 CANVAS_SANDBOX_WRITE_ENABLED=1 \
   uv run python -m pytest tests/integration/ -m integration -rs
 
 # Module-item unit and CLI tests
@@ -537,7 +537,7 @@ Full design in `specs/dauber-pi-skills-spec.md`.
   audit log next to the source; course from merged `dauber/config.toml`.
 - Skill-script verification: stub `dauber` executable on `PATH` records calls
   and returns canned JSON; live reads in a course repo; live writes only in
-  sandbox `4341`.
+  sandbox `23788` ("Jerid Francom Sandbox 2"; `4341` used through 2026-09).
 
 ### v0.1.17: Credential Command + Announcement Operations
 

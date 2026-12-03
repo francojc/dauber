@@ -107,7 +107,7 @@ README (Pi install table), CHANGELOG (Unreleased), AGENTS.md (`.pi/skills/` layo
 ## Batch 1 – remaining before merge
 
 - [x] Live vetting in spa282 (2026-12-03, read-only): `context.py --require pandoc` merged config and listed `_env.sh`; preview of `_anuncios/2026-08-22-bienvenida.md` rendered; `--check-remote` (with `_env.sh` sourced in the same command) flagged the posted announcement id 496007; `--publish` without `--confirm` exited 2 before any Canvas call.
-- [ ] Real publish once a genuine announcement is due (do not post a test announcement to a live course; use sandbox course `4341` if a publish test is needed sooner).
+- [ ] Real publish once a genuine announcement is due (do not post a test announcement to a live course; use sandbox course `23788` if a publish test is needed sooner).
 
 - [x] Commit – landed as one commit (`3ff52ab`) rather than the planned two; not worth rewriting.
 - [x] Released as v0.1.16 on 2026-12-03 (packaging fix + batch 1 only).
@@ -152,7 +152,7 @@ Common acceptance criteria for every workflow skill:
 - Frontmatter `name` matches the directory; the description states what and when; it declares the `dauber` skill as a prerequisite.
 - Helper script under `scripts/`: dry-run default, write only with `--confirm TOKEN`, guard checked before any Canvas call, reads dauber output via temp files (pattern: `announcement.py::dauber_json`), JSONL or CSV audit log next to the source.
 - Course from config; no hard-coded IDs.
-- Tested with a stub `dauber` on PATH (see the batch 1 test approach); live read test in a course repo; write test in sandbox `4341`.
+- Tested with a stub `dauber` on PATH (see the batch 1 test approach); live read test in a course repo; write test in sandbox `23788`.
 - Legacy Pi skill removed, README table updated, CHANGELOG entry.
 
 Per-skill notes:

@@ -12,7 +12,7 @@ from uuid import uuid4
 import pytest
 
 from dauber.core.client import CanvasClient
-from dauber.core.config import Config
+from dauber.core.credentials import load_config
 from dauber.services.modules import (
     create_module,
     create_module_item,
@@ -23,34 +23,15 @@ from dauber.services.modules import (
     update_module_item,
 )
 
-pytestmark = pytest.mark.integration
-
-_REQUIRED_ENV = (
-    "CANVAS_API_KEY",
-    "CANVAS_BASE_URL",
-    "CANVAS_SANDBOX_COURSE_ID",
-)
+pytestmark = [pytest.mark.integration, pytest.mark.sandbox_write]
 
 
-def _missing_env() -> list[str]:
-    missing = [name for name in _REQUIRED_ENV if not os.getenv(name)]
-    if os.getenv("CANVAS_SANDBOX_WRITE_ENABLED") != "1":
-        missing.append("CANVAS_SANDBOX_WRITE_ENABLED=1")
-    if os.getenv("CANVAS_SANDBOX_ID") and not os.getenv("CANVAS_SANDBOX_COURSE_ID"):
-        missing.append("(CANVAS_SANDBOX_ID set; expected CANVAS_SANDBOX_COURSE_ID)")
-    return missing
-
-
-@pytest.mark.skipif(
-    bool(_missing_env()),
-    reason=f"missing required environment: {', '.join(_missing_env())}",
-)
 async def test_module_item_external_url_crud() -> None:
     """Create, read, list, update, and delete an ExternalUrl module item."""
     course_id = os.environ["CANVAS_SANDBOX_COURSE_ID"]
     create_url = "https://example.com/dauber-module-item-create"
     updated_url = "https://example.com/dauber-module-item-updated"
-    client = CanvasClient(Config())
+    client = CanvasClient(load_config())
     module_id: str | None = None
 
     try:
