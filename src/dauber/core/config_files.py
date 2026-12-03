@@ -21,7 +21,14 @@ GLOBAL_FIELDS = {
     "feedback_language": "Default feedback language (e.g., English, Spanish)",
     "formality": "Default feedback tone (casual/formal)",
     "language_learning": "Language learning course by default (true/false)",
+    "canvas_base_url": "Canvas base URL (e.g., https://school.instructure.com)",
+    "canvas_api_key_command": (
+        "Command that prints the Canvas API key (e.g., pass show API/CANVAS_API_KEY)"
+    ),
 }
+
+# Honoured only in the global config (see core/credentials.py).
+GLOBAL_ONLY_FIELDS = ("canvas_base_url", "canvas_api_key_command")
 
 LOCAL_FIELDS = {
     "course_title": "Course title",
@@ -110,7 +117,7 @@ def merge_configs(
             seen.add(key)
 
     for key in all_keys:
-        if key in local_cfg and local_cfg[key] != "":
+        if key in local_cfg and local_cfg[key] != "" and key not in GLOBAL_ONLY_FIELDS:
             result.append((key, local_cfg[key], "local"))
         elif key in global_cfg and global_cfg[key] != "":
             result.append((key, global_cfg[key], "global"))

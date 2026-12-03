@@ -74,6 +74,8 @@ DEFAULT_GLOBAL = {
     "feedback_language": "English",
     "formality": "casual",
     "language_learning": False,
+    "canvas_base_url": "",
+    "canvas_api_key_command": "",
 }
 
 

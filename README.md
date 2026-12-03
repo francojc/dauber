@@ -128,18 +128,25 @@ Account > Settings > Approved Integrations > New Access Token
 
 Create a token, copy it, and keep it private. Treat it like a password.
 
-### 2. Set environment variables
+### 2. Provide credentials
 
-`dauber` reads Canvas credentials from environment variables.
+Either set environment variables:
 
 ```bash
 export CANVAS_API_KEY="your-canvas-api-token"
 export CANVAS_BASE_URL="https://your-institution.instructure.com"
 ```
 
-Do not include `/api/v1`; `dauber` adds that automatically.
+Or keep the token in a password manager and tell `dauber` how to fetch it, in the global config (`~/.config/dauber/config.toml`):
 
-To make these available every time you open your terminal, add those two lines to your shell config, such as `~/.zshrc` or `~/.bashrc`.
+```toml
+canvas_base_url = "https://your-institution.instructure.com"
+canvas_api_key_command = "pass show API/CANVAS_API_KEY"
+```
+
+`dauber` runs the command only when a Canvas call needs the key and uses the first line it prints. Environment variables take precedence. There is no default Canvas host: without a base URL, `dauber` stops with an error.
+
+Do not include `/api/v1`; `dauber` adds that automatically.
 
 ### 3. Test connection
 
@@ -523,14 +530,19 @@ Use `--overwrite` to replace existing files.
 
 ## Configuration
 
-`dauber` uses environment variables for Canvas credentials and TOML files for course defaults.
+`dauber` reads Canvas credentials from environment variables or the global config, and course defaults from TOML files.
 
-### Required environment variables
+### Credentials
 
-| Variable | Description |
-|---|---|
-| `CANVAS_API_KEY` | Canvas API token |
-| `CANVAS_BASE_URL` | Institution Canvas URL, without `/api/v1` |
+| Source | Key | Description |
+|---|---|---|
+| env | `CANVAS_API_KEY` | Canvas API token (highest precedence) |
+| env | `CANVAS_API_KEY_COMMAND` | Command that prints the token |
+| global config | `canvas_api_key_command` | Command that prints the token, e.g. `pass show API/CANVAS_API_KEY` |
+| env | `CANVAS_BASE_URL` | Institution Canvas URL, without `/api/v1` |
+| global config | `canvas_base_url` | Same, used when the env var is unset |
+
+Both config keys are read only from the global config; in a local `dauber/config.toml` they are ignored with a warning, so a cloned course repo cannot run commands or redirect your token. The command runs without a shell, with a 30-second timeout; its output is never printed or stored.
 
 Example:
 

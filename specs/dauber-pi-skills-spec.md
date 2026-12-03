@@ -113,7 +113,9 @@ README (Pi install table), CHANGELOG (Unreleased), AGENTS.md (`.pi/skills/` layo
 - [x] Released as v0.1.16 on 2026-12-03 (packaging fix + batch 1 only).
 - [x] Global install from PyPI 0.1.16; spa282 local copy removed.
 
-## Credential command (v0.1.17)
+## Credential command (v0.1.17) – implemented on `feat/credential-command`
+
+Implementation: `src/dauber/core/credentials.py` (`load_config`, `run_key_command`), called lazily from `DauberContext.config`; `async_command` turns `CredentialError` into a one-line error. Verified live 2026-12-03 with `pass show API/CANVAS_API_KEY` (`dauber --test` → `Connected as …`, no env vars).
 
 Decided 2026-12-03. Agents run each command in a fresh shell, so `source _env.sh && dauber …` must be repeated and every course repo needs its own `_env.sh`. Move the secret lookup into dauber itself, keeping the environment variable.
 
@@ -137,7 +139,7 @@ Rules:
 - On non-zero exit, empty output, or timeout: error names the command and its exit status; include stderr (pass/gpg stderr carries no secret). Never print, log, or cache the key on disk.
 - Run lazily: only when a command actually needs Canvas (`DauberContext.config`), once per process. `config show`, `commands install`, `--help` must not trigger it.
 - `CANVAS_API_KEY_COMMAND` env var overrides the config key (testing, per-shell switch).
-- Base URL: `CANVAS_BASE_URL` env, else plain `canvas_base_url` in global config (not a secret; no command needed), else the existing default. Open question: should the illinois.edu default become an error? Writes against the wrong host are the risk.
+- Base URL: `CANVAS_BASE_URL` env, else plain `canvas_base_url` in global config (not a secret; no command needed). **No default host** (decided 2026-12-03): missing base URL is an error, checked before the key command runs. Also global-only.
 - `config show` displays the command string, never its output. `context.py` reports the key *source* (`env`, `command`, `missing`) without running the command unless `--check-credentials` is passed.
 - Skill update: `dauber` SKILL.md credentials section – "try `dauber --test`; if it fails, fall back to a project `_env.sh`"; keep the never-print rules.
 

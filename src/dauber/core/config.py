@@ -8,14 +8,18 @@ class Config(BaseSettings):
     """Canvas LMS API configuration.
 
     Reads from environment variables:
-      CANVAS_API_KEY  — required
-      CANVAS_BASE_URL   — default https://canvas.illinois.edu
+      CANVAS_API_KEY    — required (see core/credentials.py for the
+                          command fallback)
+      CANVAS_BASE_URL   — required; no default host
       API_TIMEOUT       — default 30 (seconds)
       CACHE_TTL         — default 300 (seconds)
+
+    CLI code builds this via ``credentials.load_config()``, which also
+    consults the global config file.
     """
 
     canvas_api_key: str = ""
-    canvas_base_url: str = "https://canvas.illinois.edu"
+    canvas_base_url: str = ""
     api_timeout: int = 30
     cache_ttl: int = 300
 
@@ -31,6 +35,10 @@ class Config(BaseSettings):
 
     def validate_config(self) -> None:
         """Raise ValueError if required settings are missing."""
+        if not self.canvas_base_url:
+            raise ValueError(
+                "CANVAS_BASE_URL is required (e.g. https://<school>.instructure.com)."
+            )
         if not self.canvas_api_key:
             raise ValueError(
                 "CANVAS_API_KEY environment variable is required. "

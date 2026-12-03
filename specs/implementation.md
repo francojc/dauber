@@ -588,7 +588,7 @@ Announcement CLI operations:
 
 - **Platform:** Local CLI tool (pip/uv installable)
 - **Runtime:** Python interpreter
-- **Configuration:** `CANVAS_API_KEY` and `CANVAS_BASE_URL` env vars
+- **Configuration:** `CANVAS_API_KEY` / `CANVAS_BASE_URL` env vars, or global-config `canvas_api_key_command` / `canvas_base_url` (v0.1.17)
 
 ### CI/CD Pipeline
 
@@ -669,5 +669,6 @@ Announcement CLI operations:
 | 2026-12-03 | Skill instructions in English; student-facing output in config `feedback_language` | Skills are shared across courses and languages; output must match each course. | Per-language skill copies (duplication) |
 | 2026-12-03 | Ship packaging fix + batch 1 alone as v0.1.16 | `commands install` is broken for every PyPI user; announcement ops need Canvas API verification and should not hold the fix | Bundle announcement ops into v0.1.16 (delays the fix) |
 | 2026-12-03 | API key: env first, then a configurable command in global config (e.g. `pass show API/CANVAS_API_KEY`) | Agent shells are fresh per call; per-repo `_env.sh` sourcing is boilerplate. Keeping env first preserves CI/sandbox use. Global-only prevents a cloned course repo from running arbitrary commands | Keep `_env.sh` only (boilerplate); store the key in config (plaintext secret); keyring library (new dependency, not how the user stores secrets) |
+| 2026-12-03 | No default Canvas host; missing base URL is an error | A silent fallback to `canvas.illinois.edu` would send the token and any write to the wrong institution | Keep the default (unsafe); warn only (easy to miss in agent output) |
 | 2026-12-03 | `discussions show` adds `message_html` rather than a `--raw` flag | Additive field, no output-mode switch; skills get both forms from one call | `--raw` flag (another option to remember; changes the meaning of `message`) |
 | 2026-12-03 | Port spa282 `canvas-announcements` and remove legacy `discuss-announce` Pi skill | Ported skill has preview/approval/duplicate safeguards and real-use validation; two announcement skills would compete for routing. Claude command left untouched until v0.2.0. | Repair `discuss-announce` in place (weaker design, stale paths) |

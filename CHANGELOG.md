@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- Credential command: when `CANVAS_API_KEY` is unset, dauber runs `canvas_api_key_command` from the global config (or `CANVAS_API_KEY_COMMAND`), e.g. `pass show API/CANVAS_API_KEY`, and uses the first output line. Runs without a shell, with a timeout, only when a command needs Canvas.
+- `canvas_base_url` in the global config, used when `CANVAS_BASE_URL` is unset. `config global` prompts for both keys.
+
+### Changed
+
+- **Breaking:** no default Canvas host. Without `CANVAS_BASE_URL` or `canvas_base_url`, dauber stops with an error instead of calling `canvas.illinois.edu`.
+- Credential keys in a local `dauber/config.toml` are ignored with a warning.
+- `dauber` Pi skill: preflight reports credential sources; `_env.sh` is now a fallback.
+
+### Fixed
+
+- Missing credentials print a one-line error and exit 1 instead of a traceback.
+
 ## [0.1.16] - 2026-12-03
 
 ### Added
