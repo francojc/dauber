@@ -1,7 +1,7 @@
 # Development Implementation Details
 
 **Project:** dauber
-**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations) in progress on `feat/credential-command`
+**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations + Pi skills batch 2) in progress on `feat/credential-command`
 **Last Updated:** 2026-12-03
 
 ## Architecture
@@ -564,7 +564,7 @@ Announcement CLI operations:
 - `discussions show` adds `message_html` (raw Canvas HTML) alongside the
   stripped `message`.
 
-### v0.1.18: Pi Skills Batch 2
+#### v0.1.17 (cont.): Pi Skills Batch 2
 
 - `canvas-pages`, `canvas-gradebook-sync`, `canvas-assignments`,
   `canvas-course-setup`; see spec for per-skill notes and acceptance criteria.

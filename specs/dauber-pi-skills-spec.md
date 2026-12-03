@@ -53,7 +53,7 @@ IDs are stable references for planning. Legacy skills are listed where a new ski
 | S6 | `canvas-rubrics` | Rubric CSV → validate → `rubrics import` → `attach` | `_evaluaciones/exámenes/rúbricas/*.csv` | `rubrics-create` | 3 | Planned |
 | S9 | `canvas-quiz-reports` | `quizzes reports download` → item analysis / reflection summaries | `_evaluaciones/exámenes/encuesta/` | – | 3 | Planned |
 
-Batch order (decided 2026-12-03): vet batch 1 before starting batch 2; batch 3 last. Releases: batch 1 → v0.1.16, batch 2 → v0.1.18 (after the v0.1.17 CLI work), batch 3 → v0.2.0. S2 carries the most risk (student grades) and is deliberately last.
+Batch order (decided 2026-12-03): vet batch 1 before starting batch 2; batch 3 last. Releases: batch 1 → v0.1.16, batch 2 → v0.1.17 (after its CLI work, same release), batch 3 → v0.2.0. S2 carries the most risk (student grades) and is deliberately last.
 
 When a new skill replaces a legacy one, delete the legacy Pi skill in the same change (as with `discuss-announce`). Claude commands are untouched until the v0.2.0 adapter decision.
 
@@ -193,15 +193,15 @@ Per-skill notes:
 | `config show` ignores `--format json` | Skills use `context.py` instead | v0.1.17 |
 | Missing `CANVAS_API_KEY` raises a traceback, not a clean error | Noisy agent output | v0.1.17 (with credential command) |
 | `discussions show` strips HTML from `message` | Cannot diff a posted announcement against its source | v0.1.17 (add `message_html`; decided 2026-12-03) |
-| `pages create/update` lack `--body-file`; unclear whether `pages show` strips HTML | S3 diff/update | v0.1.18 |
-| `assignments create/update` lack description and assignment-group flags | S8 | v0.1.18 |
+| `pages create/update` lack `--body-file`; unclear whether `pages show` strips HTML | S3 diff/update | v0.1.17 |
+| `assignments create/update` lack description and assignment-group flags | S8 | v0.1.17 |
 | No file upload, QTI import, New Quizzes | Out of scope for skills | Backlog |
 
 Once `--message-file` lands, switch `announcement.py` to it (write HTML to a temp file).
 
 ## Open decisions
 
-1. **Release mapping (resolved 2026-12-03):** v0.1.16 = packaging fix + batch 1; v0.1.17 = credential command + announcement CLI ops + small CLI fixes; v0.1.18 = batch 2 + its CLI gaps; v0.2.0 = batch 3 + legacy removal + Claude adapter decision.
+1. **Release mapping (resolved 2026-12-03):** v0.1.16 = packaging fix + batch 1; v0.1.17 = credential command + announcement CLI ops + small CLI fixes + batch 2 and its CLI gaps (revised 2026-12-03: batch 2 folded into v0.1.17; developed on `feat/credential-command`, draft PR); v0.2.0 = batch 3 + legacy removal + Claude adapter decision.
 2. **Claude Code adapters (v0.2.0):** Claude Code now reads Agent Skills from `.claude/skills/<name>/SKILL.md`, the same format. Option A: install the same skill directories to `.claude/skills/` and retire `.claude/commands/`. Option B: keep generating slash commands. A removes the duplicate-source problem outright. `<skill-dir>` path references in skill text work in both.
 3. **Skill-script tests:** add helper scripts to CI (ruff already covers `.pi/skills` when passed explicitly; add pytest with a stub `dauber`)? Recommended before batch 2 grows the script count.
 4. **Audit log location:** next to the source (current) or a single `dauber/logs/` per course repo?
