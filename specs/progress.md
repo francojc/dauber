@@ -453,7 +453,8 @@ Working branch: `feat/credential-command`. Spec: `specs/dauber-pi-skills-spec.md
 - [x] Batch 2: `canvas-course-setup` (+ `config init --no-input --set`; enrollments list all roles and the test student)
 - [x] Batch 2: `canvas-pages` (+ `pages --body-file`, `body_html`; delete commands honour `--format json`)
 - [x] Batch 2: `canvas-assignments` (+ description/group/types flags, `assignments groups`; **fixed `rubrics attach`, which never attached**)
-- [ ] Batch 2: `canvas-gradebook-sync`
+- [x] Batch 2: `canvas-gradebook-sync` (plan-id approval, drift/decrease/unpublished guards; grading unpublished assignments fails with 401 in Canvas)
+- [ ] v0.1.17 release: version bump, CHANGELOG section, wheel smoke test, PR #11 out of draft
 
 ### Medium-term Goals (Next Few Sessions)
 

@@ -16,6 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Pi skill `canvas-pages` (replaces `content-publish`): idempotent page publishing keyed by `page_id` in `.canvas-pages.jsonl`, text-diff preview, refusal to duplicate same-title pages (`--adopt SLUG`), unpublished by default, optional one-time module placement.
 - `assignments create|update --description HTML | --description-file FILE` and `--group ID` (validated: Canvas silently ignores unknown group IDs); `update --types`; new `assignments groups`. `assignments show` adds `description_html` and `html_url`; create/update output includes `assignment_group_id` and `html_url`.
 - Pi skill `canvas-assignments` (replaces `assignments-create`): Markdown + TOML front matter → idempotent create/update keyed by assignment ID, field-by-field change preview, group lookup by name, rubric attach, rubric/points mismatch warning.
+- Pi skill `canvas-gradebook-sync`: external CSV + TOML column map → email-joined grade plan (complete/points rules, blank policy) → apply only the approved plan id; refuses on drift, holds grade decreases, blocks unpublished assignments; PII-free JSONL audit log.
 - `courses enrollments` adds `roles` (every enrollment per user), `is_student`, and `is_test_student`, and includes the Student View test student. The table shows `roles`.
 - `canvas_base_url` in the global config, used when `CANVAS_BASE_URL` is unset. `config global` prompts for both keys; `config init` asks for whichever is missing and saves it to the global config.
 

@@ -424,7 +424,7 @@ Announcement CLI operations:
 Spec: `specs/dauber-pi-skills-spec.md` (S3, S7, S8, S10). Each replaces its legacy Pi skill.
 
 - [x] `canvas-pages` (S3): Markdown/HTML → idempotent create/update keyed by `page_id` → diff preview → optional module placement; replaced `content-publish`; live-tested in `23788`
-- [ ] `canvas-gradebook-sync` (S7): external CSV → email join → diff → guarded apply → audit log
+- [x] `canvas-gradebook-sync` (S7): CSV + TOML map → email join → dry run with plan id → apply approved plan; drift, decrease, unpublished guards; live-tested in `23788`
 - [x] `canvas-assignments` (S8): Markdown + TOML front matter → idempotent create/update → rubric attach; replaced `assignments-create`; live-tested in `23788` (found and fixed broken `rubrics attach`)
 - [x] `canvas-course-setup` (S10): course pick, `config init --no-input --set`, `.gitignore` hardening, stale-link report; replaced `course-setup`; live-tested in `23788`
 - [x] CLI gap: `pages --body-file` (+ `body_html`, `page_id`, `html_url`)
