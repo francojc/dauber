@@ -1,13 +1,23 @@
 """Tests for dauber.cli.discussions."""
 
+import re
+
 from unittest.mock import AsyncMock, patch
 
+from click import unstyle
 from typer.testing import CliRunner
 
 from dauber.cli.app import app
 from dauber.services import CanvasError
 
 runner = CliRunner()
+
+
+def _err_text(output: str) -> str:
+    """Strip ANSI and Rich box borders, collapse whitespace (CI forces color)."""
+    text = re.sub(r"[│╭╮╰╯─]", " ", unstyle(output))
+    return " ".join(text.split())
+
 
 MOCK_DISCUSSIONS = [
     {
@@ -236,7 +246,7 @@ def test_create_message_and_message_file_conflict(tmp_path):
             ],
         )
     assert result.exit_code == 2
-    assert "--message-file" in result.output
+    assert "--message-file" in _err_text(result.output)
 
 
 def test_create_message_file_missing(tmp_path):
@@ -297,7 +307,7 @@ def test_create_schedule_rejects_bad_iso():
             ],
         )
     assert result.exit_code == 2
-    assert "ISO 8601" in result.output
+    assert "ISO 8601" in _err_text(result.output)
 
 
 def test_create_schedule_rejects_lock_before_post():
@@ -317,7 +327,7 @@ def test_create_schedule_rejects_lock_before_post():
             ],
         )
     assert result.exit_code == 2
-    assert "--delayed-post-at <= --lock-at" in result.output
+    assert "--delayed-post-at <= --lock-at" in _err_text(result.output)
 
 
 @patch("dauber.cli.discussions.update_discussion", new_callable=AsyncMock)
@@ -363,7 +373,7 @@ def test_update_set_and_clear_conflict():
             ],
         )
     assert result.exit_code == 2
-    assert "--clear-lock-at" in result.output
+    assert "--clear-lock-at" in _err_text(result.output)
 
 
 @patch("dauber.cli.discussions.list_discussions", new_callable=AsyncMock)
