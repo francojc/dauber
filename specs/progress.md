@@ -1,7 +1,7 @@
 # Development Project Progress
 
 **Project:** dauber
-**Status:** v0.1.17 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
+**Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
 **Last Updated:** 2026-12-03
 
 ## Current Status Overview
@@ -9,8 +9,8 @@
 ### Development Phase
 
 - **Current Phase:** between releases; next v0.2.0 – agent skill reset (batch 3 skills, legacy removal, Claude adapter decision)
-- **Phase Progress:** v0.1.17 released to PyPI 2026-12-03 (PR #11): credential command, announcement operations, Pi skills batch 2. v0.2.0 not started. Skill roadmap in `specs/dauber-pi-skills-spec.md`.
-- **Overall Project Progress:** Phases 0–6 + v0.1.0–v0.1.17 milestones
+- **Phase Progress:** v0.1.17 (credential command, announcement operations, Pi skills batch 2) and v0.1.18 (audit logs in `dauber/logs/`) released to PyPI 2026-12-03. v0.2.0 not started. Skill roadmap in `specs/dauber-pi-skills-spec.md`.
+- **Overall Project Progress:** Phases 0–6 + v0.1.0–v0.1.18 milestones
   complete; published on PyPI as 0.1.8, 0.1.9, 0.1.11–0.1.13, 0.1.15
 
 ### Recent Accomplishments
@@ -41,6 +41,14 @@
   slug-based IDs), discussions service (list, get, create, update
   with announcement support), CLI sub-apps for all three, HTML
   stripping in pages and discussions, 210 tests passing, ruff clean
+
+### Recent Accomplishments (v0.1.18 – 2026-12-03)
+
+- Audit logs consolidated in `dauber/logs/` per course repo (user decision);
+  path-keyed records; legacy logs imported once; `gradebook/` gitignored;
+  `context.py` reports the folder and warns when grade logs are not ignored
+- Verified Claude Code can read the same `SKILL.md` folders (commands merged
+  into skills; `${CLAUDE_SKILL_DIR}`); recommendation recorded, not built
 
 ### Recent Accomplishments (v0.1.17 – 2026-12-03)
 
@@ -219,6 +227,7 @@ upstream by the 0.1.11 PyPI publish.
 - v0.1.16 published to PyPI (PR #10, GitHub release 2026-12-03).
 - v0.1.17 published to PyPI (PR #11, GitHub release 2026-12-03): credential
   command, announcement operations, Pi skills batch 2.
+- v0.1.18 published to PyPI (2026-12-03): audit logs in `dauber/logs/`.
 - v0.2.0 (next): agent-skill reset (batch 3, legacy removal, canonical
   source, Claude adapters)
 - 506 unit tests passing (7 live-sandbox integration tests deselected by
@@ -242,6 +251,7 @@ upstream by the 0.1.11 PyPI publish.
 - [x] v0.1.15: CI assertion and JSON-output fixes; carries v0.1.14 features to PyPI (published 2026-09-18)
 - [x] v0.1.16: Skill packaging fix + Pi skills batch 1 (`dauber`, `canvas-announcements`) – published 2026-12-03
 - [x] v0.1.17 (published 2026-12-03): Credential command (`canvas_api_key_command`, e.g. `pass`) + announcement operations (`--message-file`, scheduling/locking, richer outputs, `message_html`) + clean missing-credential error + `config show --format json` + Pi skills batch 2 — `canvas-pages`, `canvas-gradebook-sync`, `canvas-assignments`, `canvas-course-setup`
+- [x] v0.1.18 (published 2026-12-03): Audit logs in `dauber/logs/`
 - [ ] v0.2.0: Agent skill reset — batch 3 skills (`canvas-assess`, `canvas-snapshot`, `canvas-dates`, `canvas-rubrics`, `canvas-quiz-reports`), legacy removal, Claude adapter decision, CI command smoke tests
 - [x] 0.1.0 release (tagged)
 - [x] Phase 6: Polish (shell completion, README, docs) -- complete
@@ -486,7 +496,8 @@ v0.1.17 shipped. Spec for what comes next: `specs/dauber-pi-skills-spec.md` (bat
 - [x] spa282: project copies of dauber skills removed (`10ca953`, local commit, not pushed)
 - [ ] Push spa282 (user's call)
 - [ ] First real scheduled announcement in spa282 (live use of `--post-at`)
-- [ ] Decide v0.2.0 open questions (Claude adapters, audit log location) before starting batch 3
+- [x] Audit log location decided (user, 2026-12-03) and shipped as v0.1.18: `dauber/logs/`
+- [ ] Decide Claude adapters before batch 3: recommendation is to install the same skill folders into `.claude/skills/` (see skills spec); verify `<skill-dir>` resolution in a real Claude Code session first
 
 ### Medium-term Goals (Next Few Sessions)
 
@@ -498,7 +509,8 @@ v0.1.17 shipped. Spec for what comes next: `specs/dauber-pi-skills-spec.md` (bat
 ### Decisions Needed
 
 - Claude Code: install the same skill directories to `.claude/skills/`, or keep generated slash commands (v0.2.0)?
-- Audit log location: next to source (current) or one `dauber/logs/` per course repo?
+- Resolved 2026-12-03: audit logs go in one `dauber/logs/` per course repo (shipped v0.1.18).
+- Open: Claude adapters – recommendation recorded in the skills spec, pending two checks in a real Claude Code session.
 - Resolved 2026-12-03: release mapping – v0.1.16 = packaging fix + batch 1; announcement ops + credential command → v0.1.17; batch 2 → v0.1.18; revised same day: batch 2 folded into v0.1.17.
 - Resolved 2026-12-03: `discussions show` gains a `message_html` field (not a `--raw` flag).
 - Resolved 2026-12-03: credentials stay env-first, with a configurable command fallback (`pass`).
@@ -515,6 +527,7 @@ v0.2.0: agent skill reset – batch 3 skills, legacy removal, Claude adapter dec
 
 | Version | Date       | Key Changes                                              |
 |---------|------------|----------------------------------------------------------|
+| 0.1.18  | 2026-12-03 | Audit logs in `dauber/logs/` (path-keyed, gradebook gitignored), legacy log import |
 | 0.1.17  | 2026-12-03 | Credential command (`pass`), no default host (breaking), announcement scheduling, Pi skills batch 2, `rubrics attach` fix |
 | 0.1.16  | 2026-12-03 | Agent skills bundled in wheel (`commands install` fix); Pi skills `dauber` + `canvas-announcements` |
 | 0.1.15  | 2026-09-18 | CI assertion and JSON-output fixes; carries v0.1.14 features to PyPI |

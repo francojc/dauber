@@ -1,7 +1,7 @@
 # Development Project Planning
 
 **Project:** dauber
-**Status:** v0.1.17 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
+**Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
 **Last Updated:** 2026-12-03
 
 ## Project Overview
@@ -435,6 +435,16 @@ Spec: `specs/dauber-pi-skills-spec.md` (S3, S7, S8, S10). Each replaces its lega
 - [x] CLI gap: `pages --body-file` (+ `body_html`, `page_id`, `html_url`)
 - [x] CLI gap: assignment description and group flags (+ `assignments groups`, `update --types`)
 - [x] CI tests for skill helper scripts (stub `dauber` on PATH): `tests/skills/`; CI lints `.pi/skills/`
+
+### v0.1.18: Audit Logs Folder (COMPLETE – published 2026-12-03)
+
+User decision: separate logs folder. Spec: `specs/dauber-pi-skills-spec.md`, *Audit logs*.
+
+- [x] `dauber/logs/` per course repo: `announcements|pages|assignments|setup.jsonl`, `gradebook/sync-<time>.jsonl`
+- [x] Records keyed by project-relative source path (fixes same-name collisions in pages/assignments)
+- [x] Legacy `.canvas-*.jsonl` merged on read, copied on first write; previews never write
+- [x] `canvas-course-setup` gitignores `dauber/logs/gradebook/`; `context.py` reports the folder and warns when not ignored
+- [x] Docs: skills, README, AGENTS.md, CHANGELOG; 8 new tests (74 in `tests/skills/`); live run in sandbox `23788`
 
 ### v0.2.0: Agent Skill Reset (PLANNED)
 

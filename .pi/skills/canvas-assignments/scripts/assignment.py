@@ -46,7 +46,8 @@ from typing import NoReturn
 
 HEADING_RE = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$")
 TAG_RE = re.compile(r"<[^>]+>")
-LOG_NAME = ".canvas-assignments.jsonl"
+LEGACY_LOG = ".canvas-assignments.jsonl"
+LOG_FILE = "assignments.jsonl"
 SPEC_KEYS = {
     "points",
     "group",
@@ -235,18 +236,6 @@ def write_with_description(args: list[str], html: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def read_log(path: Path) -> list[dict]:
-    if not path.is_file():
-        return []
-    out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        try:
-            out.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return out
-
-
 # --------------------------------------------------------------------------- planning
 
 
@@ -312,6 +301,83 @@ def rubric_attached(spec: dict, current: dict | None) -> bool:
     return bool(current.get("rubric")) and settings.get("id") == spec["rubric"]
 
 
+# --------------------------------------------------------------------------- logs
+# Audit logs live in <project>/dauber/logs/ (one file per skill). Records are
+# keyed by the source path relative to the project root. A legacy log next to
+# the source (pre-0.1.18) is merged in memory when reading and copied into the
+# new log, once, on the first write.
+
+LOG_DIR = Path("dauber") / "logs"
+
+
+def find_root(start: Path) -> Path:
+    """Project root: nearest ancestor with dauber/config.toml, else *start*."""
+    for d in [start, *start.parents]:
+        if (d / "dauber" / "config.toml").is_file():
+            return d
+    return start
+
+
+def source_key(path: Path, root: Path) -> str:
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return path.name
+
+
+def _read_jsonl(path: Path) -> list[dict]:
+    if not path.is_file():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            out.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+def _legacy_records(root: Path, source: Path, legacy_name: str, current: list[dict]):
+    """Return (marker, converted records) when an unmigrated legacy log exists."""
+    legacy = source.parent / legacy_name
+    if not legacy.is_file():
+        return None, []
+    marker_key = source_key(legacy, root)
+    if any(r.get("migrated_from") == marker_key for r in current):
+        return None, []
+    converted = []
+    for rec in _read_jsonl(legacy):
+        rec = dict(rec)
+        if "source" in rec:
+            rec["source"] = source_key(source.parent / str(rec["source"]), root)
+        converted.append(rec)
+    marker = {
+        "migrated_from": marker_key,
+        "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+    }
+    return marker, converted
+
+
+def read_records(root: Path, name: str, source: Path, legacy_name: str) -> list[dict]:
+    current = _read_jsonl(root / LOG_DIR / name)
+    _, converted = _legacy_records(root, source, legacy_name, current)
+    return converted + current
+
+
+def append_record(
+    root: Path, name: str, source: Path, legacy_name: str, record: dict
+) -> Path:
+    path = root / LOG_DIR / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    marker, converted = _legacy_records(root, source, legacy_name, _read_jsonl(path))
+    with path.open("a", encoding="utf-8") as fh:
+        if marker is not None:
+            for rec in [marker, *converted]:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    return path
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -348,11 +414,12 @@ def main() -> None:
     groups = dauber_json(["assignments", "groups", "--course", course])
     group = resolve_group(spec, groups if isinstance(groups, list) else [])
 
-    log_path = source.parent / LOG_NAME
+    root = find_root(source.parent)
+    skey = source_key(source, root)
     logged = [
         r
-        for r in read_log(log_path)
-        if r.get("source") == source.name and str(r.get("course")) == course
+        for r in read_records(root, LOG_FILE, source, LEGACY_LOG)
+        if r.get("source") == skey and str(r.get("course")) == course
     ]
     target = args.adopt or (logged[-1].get("assignment_id") if logged else None)
 
@@ -523,7 +590,7 @@ def main() -> None:
     if action != "NONE" or attach or adopted:
         record = {
             "at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
-            "source": source.name,
+            "source": skey,
             "course": course,
             "action": "adopt"
             if adopted and action == "NONE"
@@ -535,8 +602,7 @@ def main() -> None:
             "published": result.get("published"),
             "html_url": result.get("html_url"),
         }
-        with log_path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        log_path = append_record(root, LOG_FILE, source, LEGACY_LOG, record)
         print(f"Logged to {log_path}")
     if result.get("html_url"):
         print(f"URL: {result['html_url']}")

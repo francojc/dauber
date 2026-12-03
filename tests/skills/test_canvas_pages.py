@@ -9,7 +9,8 @@ import pytest
 
 SKILL = "canvas-pages"
 SCRIPT = "page.py"
-LOG = ".canvas-pages.jsonl"
+LEGACY_LOG = ".canvas-pages.jsonl"
+LOG = "dauber/logs/pages.jsonl"
 
 
 @pytest.fixture()
@@ -45,7 +46,7 @@ def _page(**extra: object) -> dict:
 
 
 def _log(course: Path) -> list[dict]:
-    path = course / "paginas" / LOG
+    path = course / LOG
     return [json.loads(x) for x in path.read_text("utf-8").splitlines()]
 
 
@@ -93,12 +94,12 @@ def test_create_uses_body_file_and_logs(stub_env, run_skill_script, course):
     assert rec["action"] == "create"
     assert rec["page_id"] == 700
     assert rec["slug"] == "guia-de-estudio"
-    assert rec["source"] == "guia.md"
+    assert rec["source"] == "paginas/guia.md"
 
 
 def test_logged_page_is_updated_not_duplicated(stub_env, run_skill_script, course):
     src = _md(course)
-    (course / "paginas" / LOG).write_text(
+    (course / "paginas" / LEGACY_LOG).write_text(
         json.dumps({"source": "guia.md", "course": "23788", "page_id": 700,
                     "slug": "guia-de-estudio", "sha": "old"}) + "\n",
         encoding="utf-8",
@@ -247,7 +248,7 @@ def test_adopt_unchanged_page_still_logs(stub_env, run_skill_script, course):
     html = [c for c in stub_env.calls() if "create" in c["argv"]][0][
         "body_file_content"
     ]
-    (course / "paginas" / LOG).unlink()
+    (course / LOG).unlink()
     stub_env.respond("pages show", {**_page(), "body_html": html})
     r = run_skill_script(
         SKILL, SCRIPT, str(src), "--adopt", "guia-de-estudio",
@@ -258,3 +259,62 @@ def test_adopt_unchanged_page_still_logs(stub_env, run_skill_script, course):
     [rec] = _log(course)
     assert rec["action"] == "adopt"
     assert rec["page_id"] == 700
+
+
+# -- v0.1.18: shared dauber/logs/ folder --
+
+
+def test_preview_writes_no_log_even_with_legacy_log(stub_env, run_skill_script, course):
+    (course / "paginas" / LEGACY_LOG).write_text(
+        json.dumps({"source": "guia.md", "course": "23788", "page_id": 700,
+                    "slug": "guia-de-estudio"}) + "\n",
+        encoding="utf-8",
+    )  # fmt: skip
+    stub_env.respond("pages show", {**_page(), "body_html": "<p>x</p>"})
+    r = run_skill_script(SKILL, SCRIPT, str(_md(course)), cwd=course)
+    assert r.returncode == 0, r.stderr
+    assert "UPDATE guia-de-estudio" in r.stdout
+    assert not (course / "dauber" / "logs").exists()
+
+
+def test_legacy_log_migrated_once_on_first_write(stub_env, run_skill_script, course):
+    legacy = course / "paginas" / LEGACY_LOG
+    legacy.write_text(
+        json.dumps({"source": "guia.md", "course": "23788", "page_id": 700,
+                    "slug": "guia-de-estudio"}) + "\n",
+        encoding="utf-8",
+    )  # fmt: skip
+    stub_env.respond("pages show", {**_page(), "body_html": "<p>viejo</p>"})
+    stub_env.respond("pages update", _page())
+    args = (str(_md(course)), "--apply", "--confirm", "APPLY")
+    assert run_skill_script(SKILL, SCRIPT, *args, cwd=course).returncode == 0
+    records = _log(course)
+    assert records[0]["migrated_from"] == "paginas/" + LEGACY_LOG
+    assert records[1]["source"] == "paginas/guia.md"  # converted from "guia.md"
+    assert records[-1]["action"] == "update"
+    assert legacy.exists()  # never deleted
+    first_count = len(records)
+    # Second write: legacy is not imported again.
+    stub_env.respond("pages show", {**_page(), "body_html": "<p>otra vez</p>"})
+    assert run_skill_script(SKILL, SCRIPT, *args, cwd=course).returncode == 0
+    assert sum(1 for r in _log(course) if "migrated_from" in r) == 1
+    assert len(_log(course)) == first_count + 1
+
+
+def test_same_filename_in_two_folders_do_not_collide(
+    stub_env, run_skill_script, course
+):
+    stub_env.respond("pages list", [])
+    stub_env.respond("pages create", _page())
+    other = course / "otra"
+    other.mkdir()
+    (other / "guia.md").write_text("# Otra guía\n\nTexto.\n", encoding="utf-8")
+    for src in (_md(course), other / "guia.md"):
+        r = run_skill_script(
+            SKILL, SCRIPT, str(src), "--apply", "--confirm", "APPLY", cwd=course
+        )
+        assert r.returncode == 0, r.stderr
+    sources = [r["source"] for r in _log(course)]
+    assert sources == ["paginas/guia.md", "otra/guia.md"]
+    creates = [c for c in stub_env.calls() if "create" in c["argv"]]
+    assert len(creates) == 2  # second file did not reuse the first file's page

@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -142,6 +143,30 @@ def main() -> int:
         if local_cfg.get(field):
             problems.append(f"{field} in local config is ignored by dauber")
 
+    # Audit logs: dauber/logs/ in the project root. Warn (never fail) when
+    # grade logs exist but git would track them.
+    logs_dir = project_root / "dauber" / "logs" if project_root else None
+    warnings: list[str] = []
+    gradebook_dir = logs_dir / "gradebook" if logs_dir else None
+    if gradebook_dir and gradebook_dir.is_dir() and shutil.which("git"):
+        probe = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(project_root),
+                "check-ignore",
+                "-q",
+                "dauber/logs/gradebook/x.jsonl",
+            ],
+            capture_output=True,
+            check=False,
+        )
+        if probe.returncode == 1:  # inside a repo, not ignored
+            warnings.append(
+                "dauber/logs/gradebook/ holds grade logs but is not gitignored; "
+                "add `dauber/logs/gradebook/` to .gitignore (canvas-course-setup does this)"
+            )
+
     report = {
         "project_root": str(project_root) if project_root else None,
         "local_config": str(local_path) if local_path else None,
@@ -152,6 +177,8 @@ def main() -> int:
             "api_key": key_source or "missing",
             "base_url": f"{base_url} [{base_source}]" if base_url else "missing",
         },
+        "logs_dir": str(logs_dir) if logs_dir else None,
+        "warnings": warnings,
         "env_helpers": env_helpers,
         "tools": tools,
         "problems": problems,
@@ -176,9 +203,15 @@ def main() -> int:
             print("Env helpers (fallback; source in the same command as dauber):")
             for h in env_helpers:
                 print(f"  {h}")
+        if logs_dir:
+            print(
+                f"Audit logs:    {logs_dir}{'' if logs_dir.is_dir() else ' (not created yet)'}"
+            )
         print("Tools:")
         for k, v in tools.items():
             print(f"  {k:<18} {'ok' if v else 'MISSING'}")
+        for w in warnings:
+            print(f"WARNING: {w}")
         if problems:
             print("Problems:")
             for p in problems:

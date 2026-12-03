@@ -9,7 +9,8 @@ import pytest
 
 SKILL = "canvas-assignments"
 SCRIPT = "assignment.py"
-LOG = ".canvas-assignments.jsonl"
+LEGACY_LOG = ".canvas-assignments.jsonl"
+LOG = "dauber/logs/assignments.jsonl"
 
 SPEC = """+++
 points = 20
@@ -82,9 +83,7 @@ def _writes(stub_env) -> list[dict]:
 
 
 def _log(course: Path) -> list[dict]:
-    return [
-        json.loads(x) for x in (course / "tareas" / LOG).read_text("utf-8").splitlines()
-    ]
+    return [json.loads(x) for x in (course / LOG).read_text("utf-8").splitlines()]
 
 
 def test_preview_create_no_writes(stub_env, run_skill_script, course):
@@ -137,7 +136,7 @@ def test_create_then_attach_rubric_and_log(stub_env, run_skill_script, course):
 
 def test_logged_assignment_updates_in_place(stub_env, run_skill_script, course):
     src = _src(course)
-    (course / "tareas" / LOG).write_text(
+    (course / "tareas" / LEGACY_LOG).write_text(
         json.dumps({"source": "mesa-02.md", "course": "23788", "assignment_id": 900})
         + "\n",
         encoding="utf-8",

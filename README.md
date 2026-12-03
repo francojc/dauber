@@ -658,16 +658,18 @@ Install for Pi globally (`~/.pi/agent/skills/`):
 dauber commands install --pi --global
 ```
 
-Pi skills include their helper scripts and reference files. Start with these two:
+Pi skills include their helper scripts and reference files. The workflow skills:
 
 | Pi skill | What it does |
 |---|---|
 | `dauber` | Core conventions loaded before any Canvas task: config preflight (`scripts/context.py`), credentials, read vs. write commands, Markdown → HTML, FERPA, preview → approval → confirm write protocol |
 | `canvas-announcements` | Dated Markdown (`_anuncios/YYYY-MM-DD-name.md`) → Pandoc HTML → preview → approved publish (immediate or scheduled with `--post-at`), with duplicate checks and a `.canvas-announcements.jsonl` audit log |
-| `canvas-pages` | Markdown/HTML file → Canvas page, created once and then updated in place (audit log keyed by `page_id`), text-diff preview, unpublished by default, optional module placement |
+| `canvas-pages` | Markdown/HTML file → Canvas page, created once and then updated in place (`dauber/logs/pages.jsonl`, keyed by `page_id`), text-diff preview, unpublished by default, optional module placement |
 | `canvas-assignments` | Markdown instructions + TOML front matter (points, group, dates, types, rubric) → assignment created once, then updated in place; field-by-field change preview; rubric attached for grading |
 | `canvas-gradebook-sync` | External gradebook CSV → email join → per-assignment dry run with a plan id → apply only the approved plan; drift, grade-decrease, and unpublished-assignment guards; audit log with Canvas user IDs only |
 | `canvas-course-setup` | Pick the Canvas course, write `dauber/config.toml` non-interactively, add `.gitignore` entries for student data, and report `_variables.yaml` links that still point to an old course copy |
+
+**Audit logs.** Workflow skills append JSONL records to `dauber/logs/` in your course repo: `announcements.jsonl`, `pages.jsonl`, `assignments.jsonl`, and `setup.jsonl` (commit these), plus `gradebook/sync-<time>.jsonl` (grades per Canvas user ID; keep out of git – `canvas-course-setup` adds it to `.gitignore`). Records are keyed by the source file's path relative to the repo root. Logs that 0.1.17 wrote next to source files are imported automatically on the next write.
 
 The other Pi skills mirror the Claude Code commands below and are being migrated to the same conventions.
 

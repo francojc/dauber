@@ -83,7 +83,7 @@ If dauber cannot find credentials, prefix with `source path/to/_env.sh >/dev/nul
 - Pass the same `--post-at` / `--lock-at` values that the user approved in the preview.
 - If a duplicate is detected it stops. Ask the user; add `--allow-duplicate` only on their explicit go-ahead.
 - `--pinned` pins the announcement (ask first).
-- On success it appends a record (`published_at`, `source`, `course`, `title`, `sha`, `id`, `post_at`, `lock_at`, `html_url`) to `.canvas-announcements.jsonl` next to the source. This log contains no student data; suggest committing it with the source.
+- On success it appends a record (`published_at`, `source`, `course`, `title`, `sha`, `id`, `post_at`, `lock_at`, `html_url`) to `dauber/logs/announcements.jsonl` in the project root (`source` is the path relative to the project root). This log contains no student data; suggest committing it. A pre-0.1.18 `.canvas-announcements.jsonl` next to the source is imported automatically on the first publish.
 
 Report the Canvas `id`, `html_url`, and, if scheduled, the local posting time to the user.
 

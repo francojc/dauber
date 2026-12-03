@@ -32,6 +32,8 @@ tests/
 .pi/skills/        # Pi Agent Skills (dirs with SKILL.md + scripts/references); bundled
                    # into the wheel at dauber/_bundled/ via pyproject force-include.
                    # `dauber` = shared core; workflow skills reference it.
+                   # Skill helper scripts log to <project>/dauber/logs/ (gradebook/ is
+                   # gitignored); tests in tests/skills/ use a stub `dauber`.
 ```
 
 ## Architecture

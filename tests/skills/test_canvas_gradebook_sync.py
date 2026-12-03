@@ -137,7 +137,7 @@ def test_apply_writes_reviewed_plan_and_logs(stub_env, run_skill_script, work):
     ]
     for argv in _submits(stub_env):
         assert argv[argv.index("--course") + 1] == "77"
-    logs = list((work / "cuaderno").glob("gradebook-sync-*.jsonl"))
+    logs = list((work / "dauber" / "logs" / "gradebook").glob("sync-*.jsonl"))
     assert len(logs) == 1
     records = [json.loads(x) for x in logs[0].read_text("utf-8").splitlines()]
     assert len(records) == 4
@@ -272,3 +272,16 @@ def test_plan_id_changes_when_publish_state_changes(stub_env, run_skill_script, 
     assert r.returncode == 2
     assert "plan changed" in r.stderr
     assert _submits(stub_env) == []
+
+
+def test_log_goes_to_gitignored_gradebook_folder_not_next_to_csv(
+    stub_env, run_skill_script, work
+):
+    _canvas(stub_env)
+    plan_id = _plan_id(_run(run_skill_script, work).stdout)
+    r = _run(
+        run_skill_script, work, "--apply", "--confirm", "APPLY", "--plan-id", plan_id
+    )
+    assert r.returncode == 0, r.stderr
+    assert list((work / "dauber" / "logs" / "gradebook").glob("sync-*.jsonl"))
+    assert not list((work / "cuaderno").glob("*.jsonl"))
