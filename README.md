@@ -429,9 +429,17 @@ Manage Canvas discussions and announcements.
 ```text
 dauber discussions list [--course COURSE] [--announcements]
 dauber discussions show [--course COURSE] TOPIC_ID
-dauber discussions create [--course COURSE] TITLE [--message TEXT] [--announcement] [--publish]
-dauber discussions update [--course COURSE] TOPIC_ID [--title TITLE] [--message TEXT]
+dauber discussions create [--course COURSE] TITLE [--message TEXT | --message-file FILE]
+                          [--announcement] [--publish] [--pinned]
+                          [--delayed-post-at ISO] [--lock-at ISO]
+dauber discussions update [--course COURSE] TOPIC_ID [--title TITLE]
+                          [--message TEXT | --message-file FILE]
+                          [--publish/--unpublish] [--pin/--unpin]
+                          [--delayed-post-at ISO | --clear-delayed-post-at]
+                          [--lock-at ISO | --clear-lock-at]
 ```
+
+`--message-file` reads an HTML body from a UTF-8 file, which avoids shell quoting for long bodies. `--delayed-post-at` hides a topic until that time; Canvas posts it then. Announcements cannot be drafts, so use `--delayed-post-at` to stage one without notifying students. Date edits on `update` keep the topic's current published state. `discussions show` returns the stripped `message` plus the raw `message_html`.
 
 Examples:
 
@@ -439,6 +447,8 @@ Examples:
 dauber discussions list --course IS505
 dauber discussions list --course IS505 --announcements
 dauber discussions create --course IS505 "Reminder" --message "Project due Friday." --announcement --publish
+dauber discussions create --course IS505 "Week 3" --message-file week3.html \
+  --announcement --publish --delayed-post-at 2026-12-09T08:00:00-05:00
 ```
 
 ---

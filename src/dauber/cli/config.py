@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import typer
+
+from dauber.cli._output import OutputFormat
 
 from dauber.core.config_files import (
     GLOBAL_FIELDS,
@@ -140,16 +143,24 @@ def config_global(
 
 
 @config_app.command("show")
-def config_show() -> None:
+def config_show(ctx: typer.Context) -> None:
     """Show merged configuration with source annotations.
 
     Displays all config keys with their values and whether each comes
     from global config, local config, or is not set. Local values
-    override global.
+    override global. With --format json, prints
+    {key: {"value": ..., "source": ...}}. Credential commands are shown,
+    never run.
     """
     global_cfg = read_global_config()
     local_cfg = read_local_config()
     merged = merge_configs(global_cfg, local_cfg)
+
+    fmt = (ctx.obj or {}).get("format")
+    if fmt == OutputFormat.JSON:
+        payload = {k: {"value": v, "source": src} for k, v, src in merged}
+        print(json.dumps(payload, indent=2, ensure_ascii=False, default=str))
+        return
 
     if not global_cfg and not local_cfg:
         typer.echo("No configuration found.")

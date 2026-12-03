@@ -98,3 +98,18 @@ def test_csv_missing_keys():
     out = _capture_csv(data, headers=["id", "name"])
     lines = out.strip().splitlines()
     assert lines[2] == "2,"
+
+
+def test_table_renders_square_brackets_literally(capsys):
+    """Rich markup must not swallow '[...]' in values (e.g. '[dauber-test]')."""
+    format_output(
+        [{"title": "[dauber-test] x", "n": "[bold]y[/bold]"}], OutputFormat.TABLE
+    )
+    out = capsys.readouterr().out
+    assert "[dauber-test]" in out
+    assert "[bold]y[/bold]" in out
+
+
+def test_plain_renders_square_brackets_literally(capsys):
+    format_output({"title": "[dauber-test] x"}, OutputFormat.PLAIN)
+    assert "[dauber-test]" in capsys.readouterr().out

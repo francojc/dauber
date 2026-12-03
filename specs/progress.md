@@ -269,7 +269,7 @@ upstream by the 0.1.11 PyPI publish.
 - **Critical:** 0
 - **High:** 0 (`commands install` on PyPI installs fixed in v0.1.16)
 - **Medium:** 0
-- **Low:** 2 – `config show` ignores `--format json`; `discussions show` strips HTML from `message` (missing-credential traceback fixed on `feat/credential-command`)
+- **Low:** 0 on `feat/credential-command` (config JSON, `message_html`, credential traceback, bracket rendering fixed; unreleased)
 
 ## Feature Progress
 
@@ -446,7 +446,11 @@ Working branch: `feat/credential-command`. Spec: `specs/dauber-pi-skills-spec.md
 - [x] Base-URL default removed (decided 2026-12-03: error, no fallback)
 - [x] `dauber` skill credentials section and `context.py` key-source report
 - [ ] Global config: add `canvas_base_url` + `canvas_api_key_command` (user edit; agent blocked by tirith dotfile guard)
-- [ ] Announcement operations (`--message-file`, `message_html`, scheduling)
+- [x] Announcement operations: `--message-file`, `message_html`, `--delayed-post-at` / `--lock-at` / clears, richer projections; draft-publish quirk fixed; 6 sandbox integration tests pass in `23788`
+- [x] `config show --format json`; table output renders `[...]` literally
+- [ ] `canvas-announcements` helper → `--message-file` + scheduling
+- [ ] CI tests for skill helper scripts (stub `dauber`)
+- [ ] Batch 2 skills
 
 ### Medium-term Goals (Next Few Sessions)
 

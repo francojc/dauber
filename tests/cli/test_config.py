@@ -361,3 +361,33 @@ def test_config_init_blank_credentials_not_written(tmp_path):
         )
     assert result.exit_code == 0, result.output
     mock_global.assert_not_called()
+
+
+def test_config_show_json():
+    import json
+
+    global_cfg = {"level": "graduate", "canvas_api_key_command": "pass show X"}
+    local_cfg = {"canvas_course_id": 23788, "canvas_api_key_command": "evil"}
+    with (
+        patch("dauber.cli.config.read_global_config", return_value=global_cfg),
+        patch("dauber.cli.config.read_local_config", return_value=local_cfg),
+    ):
+        result = runner.invoke(app, ["--format", "json", "config", "show"])
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    assert data["canvas_course_id"] == {"value": 23788, "source": "local"}
+    assert data["level"] == {"value": "graduate", "source": "global"}
+    assert data["canvas_api_key_command"]["value"] == "pass show X"
+    assert data["name"] == {"value": None, "source": "not set"}
+
+
+def test_config_show_json_empty():
+    import json
+
+    with (
+        patch("dauber.cli.config.read_global_config", return_value={}),
+        patch("dauber.cli.config.read_local_config", return_value={}),
+    ):
+        result = runner.invoke(app, ["--format", "json", "config", "show"])
+    assert result.exit_code == 0
+    assert all(v["source"] == "not set" for v in json.loads(result.output).values())

@@ -197,3 +197,191 @@ def test_discussions_update(mock_update):
         )
     assert result.exit_code == 0
     assert "Updated" in result.output
+
+
+# -- v0.1.17: --message-file, scheduling, locking --
+
+
+@patch("dauber.cli.discussions.create_discussion", new_callable=AsyncMock)
+def test_create_message_file_utf8(mock_create, tmp_path):
+    body = tmp_path / "body.html"
+    body.write_text('<p>¡Hola, "clase"! $HOME `x`</p>\n', encoding="utf-8")
+    mock_create.return_value = MOCK_CREATED
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            ["discussions", "create", "-c", "1", "T", "--message-file", str(body)],
+        )
+    assert result.exit_code == 0, result.output
+    args = mock_create.call_args
+    assert args.args[3] == '<p>¡Hola, "clase"! $HOME `x`</p>\n'
+
+
+def test_create_message_and_message_file_conflict(tmp_path):
+    body = tmp_path / "b.html"
+    body.write_text("x", encoding="utf-8")
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "discussions",
+                "create",
+                "-c",
+                "1",
+                "T",
+                "--message",
+                "a",
+                "--message-file",
+                str(body),
+            ],
+        )
+    assert result.exit_code == 2
+    assert "--message-file" in result.output
+
+
+def test_create_message_file_missing(tmp_path):
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "discussions",
+                "create",
+                "-c",
+                "1",
+                "T",
+                "--message-file",
+                str(tmp_path / "nope.html"),
+            ],
+        )
+    assert result.exit_code == 2
+
+
+@patch("dauber.cli.discussions.create_discussion", new_callable=AsyncMock)
+def test_create_schedule_options_passed(mock_create):
+    mock_create.return_value = MOCK_CREATED
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "discussions",
+                "create",
+                "-c",
+                "1",
+                "T",
+                "--announcement",
+                "--publish",
+                "--delayed-post-at",
+                "2030-01-08T08:00:00-05:00",
+                "--lock-at",
+                "2030-01-15T08:00:00-05:00",
+            ],
+        )
+    assert result.exit_code == 0, result.output
+    kw = mock_create.call_args.kwargs
+    assert kw["delayed_post_at"] == "2030-01-08T08:00:00-05:00"
+    assert kw["lock_at"] == "2030-01-15T08:00:00-05:00"
+
+
+def test_create_schedule_rejects_bad_iso():
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "discussions",
+                "create",
+                "-c",
+                "1",
+                "T",
+                "--delayed-post-at",
+                "next tuesday",
+            ],
+        )
+    assert result.exit_code == 2
+    assert "ISO 8601" in result.output
+
+
+def test_create_schedule_rejects_lock_before_post():
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "discussions",
+                "create",
+                "-c",
+                "1",
+                "T",
+                "--delayed-post-at",
+                "2030-01-15T00:00:00Z",
+                "--lock-at",
+                "2030-01-08T00:00:00Z",
+            ],
+        )
+    assert result.exit_code == 2
+    assert "--delayed-post-at <= --lock-at" in result.output
+
+
+@patch("dauber.cli.discussions.update_discussion", new_callable=AsyncMock)
+def test_update_message_file_and_clear_flags(mock_update, tmp_path):
+    body = tmp_path / "b.html"
+    body.write_text("<p>nuevo</p>", encoding="utf-8")
+    mock_update.return_value = MOCK_UPDATED
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "discussions",
+                "update",
+                "-c",
+                "1",
+                "7",
+                "--message-file",
+                str(body),
+                "--clear-delayed-post-at",
+                "--clear-lock-at",
+            ],
+        )
+    assert result.exit_code == 0, result.output
+    kw = mock_update.call_args.kwargs
+    assert kw["message"] == "<p>nuevo</p>"
+    assert kw["clear_delayed_post_at"] is True
+    assert kw["clear_lock_at"] is True
+
+
+def test_update_set_and_clear_conflict():
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "discussions",
+                "update",
+                "-c",
+                "1",
+                "7",
+                "--lock-at",
+                "2030-01-01T00:00:00Z",
+                "--clear-lock-at",
+            ],
+        )
+    assert result.exit_code == 2
+    assert "--clear-lock-at" in result.output
+
+
+@patch("dauber.cli.discussions.list_discussions", new_callable=AsyncMock)
+def test_list_table_shows_schedule_columns(mock_list):
+    mock_list.return_value = [
+        {
+            **MOCK_DISCUSSIONS[0],
+            "delayed_post_at": "2030-01-08T13:00:00Z",
+            "lock_at": None,
+            "pinned": False,
+            "html_url": "u",
+        },
+    ]
+    with _patch_context():
+        result = runner.invoke(
+            app, ["--format", "csv", "discussions", "list", "-c", "1"]
+        )
+    assert result.exit_code == 0
+    header = result.output.splitlines()[0]
+    assert "delayed_post_at" in header
+    assert "lock_at" in header
