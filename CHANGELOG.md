@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - `discussions create|update --delayed-post-at ISO` and `--lock-at ISO`; `update` adds `--clear-delayed-post-at` and `--clear-lock-at`. ISO 8601 and ordering validated.
 - `discussions show` adds `message_html` (raw body). List, show, create, and update output include `delayed_post_at`, `lock_at`, `pinned`, and `html_url`.
 - `config show --format json` prints `{key: {value, source}}`.
+- `pages create|update --body-file FILE`; `pages show` adds `body_html`; page list/show/create/update output includes `page_id` and `html_url`.
+- Pi skill `canvas-pages` (replaces `content-publish`): idempotent page publishing keyed by `page_id` in `.canvas-pages.jsonl`, text-diff preview, refusal to duplicate same-title pages (`--adopt SLUG`), unpublished by default, optional one-time module placement.
 - `courses enrollments` adds `roles` (every enrollment per user), `is_student`, and `is_test_student`, and includes the Student View test student. The table shows `roles`.
 - `canvas_base_url` in the global config, used when `CANVAS_BASE_URL` is unset. `config global` prompts for both keys; `config init` asks for whichever is missing and saves it to the global config.
 
@@ -27,12 +29,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Removed
 
+- Pi skill `content-publish`, replaced by `canvas-pages`.
 - Pi skill `course-setup`, replaced by `canvas-course-setup`. Legacy Pi skills now point to it instead of the Claude-only `/course:setup`.
 
 ### Fixed
 
 - Missing credentials print a one-line error and exit 1 instead of a traceback.
 - `discussions update` date edits no longer publish drafts: Canvas publishes a draft topic when `lock_at` is set or cleared or `delayed_post_at` is cleared without `published` (verified live). dauber now resends the current state.
+- `pages delete`, `modules delete`, and `modules items delete` honour `--format json`.
 - Table and plain output render square brackets literally; titles such as `[dauber-test]` or `[Title Here]` were swallowed as Rich markup.
 - Integration test `test_module_external_url.py` wrote to Canvas without `CANVAS_SANDBOX_WRITE_ENABLED=1`; all writing tests now share the gate.
 

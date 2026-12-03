@@ -34,6 +34,18 @@ def _strip_html(text: str | None) -> str:
     return stripper.get_text()
 
 
+def _project_page(p: dict[str, Any]) -> dict[str, Any]:
+    """Common projection for page list/create/update output."""
+    return {
+        "page_id": p.get("page_id"),
+        "url": p.get("url", ""),
+        "title": p.get("title", ""),
+        "published": p.get("published", False),
+        "updated_at": p.get("updated_at", ""),
+        "html_url": p.get("html_url", ""),
+    }
+
+
 async def list_pages(
     client: CanvasClient,
     course_id: str,
@@ -64,15 +76,7 @@ async def list_pages(
             status_code=exc.response.status_code,
         ) from exc
 
-    return [
-        {
-            "url": p.get("url", ""),
-            "title": p.get("title", ""),
-            "published": p.get("published", False),
-            "updated_at": p.get("updated_at", ""),
-        }
-        for p in pages
-    ]
+    return [_project_page(p) for p in pages]
 
 
 async def get_page(
@@ -92,13 +96,12 @@ async def get_page(
             status_code=exc.response.status_code,
         ) from exc
 
+    raw_body = p.get("body", "") or ""
     return {
-        "url": p.get("url", ""),
-        "title": p.get("title", ""),
-        "body": _strip_html(p.get("body", "") or ""),
-        "published": p.get("published", False),
+        **_project_page(p),
+        "body": _strip_html(raw_body),
+        "body_html": raw_body,
         "front_page": p.get("front_page", False),
-        "updated_at": p.get("updated_at", ""),
         "editing_roles": p.get("editing_roles", ""),
     }
 
@@ -135,11 +138,7 @@ async def create_page(
             status_code=exc.response.status_code,
         ) from exc
 
-    return {
-        "url": p.get("url", ""),
-        "title": p.get("title", ""),
-        "published": p.get("published", False),
-    }
+    return _project_page(p)
 
 
 async def update_page(
@@ -165,11 +164,7 @@ async def update_page(
             status_code=exc.response.status_code,
         ) from exc
 
-    return {
-        "url": p.get("url", ""),
-        "title": p.get("title", ""),
-        "published": p.get("published", False),
-    }
+    return _project_page(p)
 
 
 async def delete_page(

@@ -27,9 +27,11 @@ from pathlib import Path
 state = Path(os.environ["DAUBER_STUB_DIR"])
 args = sys.argv[1:]
 record = {"argv": args}
-if "--message-file" in args:
-    path = args[args.index("--message-file") + 1]
-    record["message_file_content"] = Path(path).read_text(encoding="utf-8")
+for flag in ("--message-file", "--body-file"):
+    if flag in args:
+        path = args[args.index(flag) + 1]
+        key = flag.lstrip("-").replace("-", "_") + "_content"
+        record[key] = Path(path).read_text(encoding="utf-8")
 with (state / "calls.jsonl").open("a", encoding="utf-8") as fh:
     fh.write(json.dumps(record, ensure_ascii=False) + "\n")
 

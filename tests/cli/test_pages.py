@@ -2,6 +2,7 @@
 
 from unittest.mock import AsyncMock, patch
 
+from click import unstyle
 from typer.testing import CliRunner
 
 from dauber.cli.app import app
@@ -182,3 +183,76 @@ def test_pages_delete_error(mock_delete):
         result = runner.invoke(app, ["pages", "delete", "--course", "IS505", "missing"])
     assert result.exit_code == 1
     assert "not found" in result.output
+
+
+# -- v0.1.17: --body-file --
+
+
+@patch("dauber.cli.pages.create_page", new_callable=AsyncMock)
+def test_pages_create_body_file(mock_create, tmp_path):
+    body = tmp_path / "p.html"
+    body.write_text('<p>Ñ "x" $HOME</p>\n', encoding="utf-8")
+    mock_create.return_value = MOCK_CREATED
+    with _patch_context():
+        result = runner.invoke(
+            app, ["pages", "create", "-c", "1", "T", "--body-file", str(body)]
+        )
+    assert result.exit_code == 0, result.output
+    assert mock_create.call_args.args[3] == '<p>Ñ "x" $HOME</p>\n'
+
+
+@patch("dauber.cli.pages.update_page", new_callable=AsyncMock)
+def test_pages_update_body_file(mock_update, tmp_path):
+    body = tmp_path / "p.html"
+    body.write_text("<p>v2</p>", encoding="utf-8")
+    mock_update.return_value = MOCK_UPDATED
+    with _patch_context():
+        result = runner.invoke(
+            app, ["pages", "update", "-c", "1", "slug", "--body-file", str(body)]
+        )
+    assert result.exit_code == 0, result.output
+    assert mock_update.call_args.kwargs["body"] == "<p>v2</p>"
+
+
+def test_pages_body_and_body_file_conflict(tmp_path):
+    body = tmp_path / "p.html"
+    body.write_text("x", encoding="utf-8")
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "pages",
+                "create",
+                "-c",
+                "1",
+                "T",
+                "--body",
+                "a",
+                "--body-file",
+                str(body),
+            ],
+        )
+    assert result.exit_code == 2
+    assert "--body-file" in " ".join(unstyle(result.output).split())
+
+
+@patch("dauber.cli.pages.create_page", new_callable=AsyncMock)
+def test_pages_create_without_body_sends_empty(mock_create):
+    mock_create.return_value = MOCK_CREATED
+    with _patch_context():
+        result = runner.invoke(app, ["pages", "create", "-c", "1", "T"])
+    assert result.exit_code == 0
+    assert mock_create.call_args.args[3] == ""
+
+
+@patch("dauber.cli.pages.delete_page", new_callable=AsyncMock)
+def test_pages_delete_json(mock_delete):
+    import json
+
+    mock_delete.return_value = {"url": "syllabus", "deleted": True}
+    with _patch_context():
+        result = runner.invoke(
+            app, ["--format", "json", "pages", "delete", "-c", "1", "syllabus"]
+        )
+    assert result.exit_code == 0
+    assert json.loads(result.output) == {"url": "syllabus", "deleted": True}

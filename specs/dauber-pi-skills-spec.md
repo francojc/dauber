@@ -43,7 +43,7 @@ IDs are stable references for planning. Legacy skills are listed where a new ski
 |---|---|---|---|---|---|---|
 | S0 | `dauber` | Core conventions, preflight, command map | – | – | 1 | Released v0.1.16 |
 | S1 | `canvas-announcements` | Dated Markdown → HTML → preview → guarded publish; duplicate checks; JSONL audit log | `.pi/skills/canvas-announcements/` | `discuss-announce` (removed) | 1 | Released v0.1.16 |
-| S3 | `canvas-pages` | Markdown/Quarto → HTML → create or idempotent update by slug → optional module placement | – | `content-publish` | 2 | Planned |
+| S3 | `canvas-pages` | Markdown/HTML → create once, then update in place (log keyed by `page_id`) → text-diff preview → optional module placement | – | `content-publish` (removed) | 2 | Implemented, live-tested in `23788` |
 | S7 | `canvas-gradebook-sync` | External CSV (e.g. Hackett workbook) joined by email → diff → `--apply --confirm APPLY` → audit log | `_evaluaciones/cuaderno/scripts/dry-run.py` | – | 2 | Planned |
 | S8 | `canvas-assignments` | Local instructions + spec (points, group, dates, rubric) → create/update → attach rubric | – | `assignments-create` | 2 | Planned |
 | S10 | `canvas-course-setup` | New term: course pick, non-interactive `config init`, `.gitignore` hardening, stale `_variables.yaml` link report | – | `course-setup` (removed) | 2 | Implemented, live-tested in `23788` |
@@ -157,12 +157,18 @@ Common acceptance criteria for every workflow skill:
 
 Per-skill notes:
 
-- **S3 `canvas-pages`:**
-  - Idempotency key = page slug. Store the source → slug mapping in a log, `.canvas-pages.jsonl`.
-  - Update an existing page rather than creating a duplicate.
-  - Preview shows a text diff against the current Canvas body: `pages show` returns HTML, but verify whether it is stripped.
-  - Module placement via `modules items create` (W).
-  - Quarto: render to HTML fragment or use Pandoc on `.qmd`? Decide on first use.
+- **S3 `canvas-pages` – Canvas page behaviour (probed live in `23788`, 2026-12-03):**
+  - Slug derives from the title with accents folded (`Página Ñ` → `pagina-n`, `[dauber-test]` → `dauber-test-…`). Same title again → `-2` suffix (silent duplicate).
+  - Renaming changes the slug; the old slug keeps resolving (redirect) to the new page. So the log must store `page_id` and the current slug, and resolve by GET before update.
+  - Body-only updates keep `published` (unlike discussion date edits).
+  - `body` on GET has the same theme `<link>` prefix as discussions; compare by containment.
+  - Missing slug → 404.
+- **S3 `canvas-pages` (implemented 2026-12-03):**
+  - Identity = `page_id` + current slug in `.canvas-pages.jsonl` (per source file and course). The script GETs the logged slug first, so Canvas-side renames are followed.
+  - Unlogged file whose title already exists in Canvas → refuse with `--adopt SLUG` hint (never a silent `-2` duplicate). Adopting logs the mapping even when the body is unchanged.
+  - Preview: CREATE shows HTML; UPDATE shows a text diff (`pages show` stripped `body`, so `body_html` was added). Unchanged title+body → `Action: NONE`, no write.
+  - Created unpublished unless `--publish`; module item added once (checked via `page_url`), unpublished.
+  - Quarto: `.qmd` refused with a `quarto render` hint (decided on first use: Quarto HTML is a full document, Markdown is the better source for Canvas pages).
 - **S7 `canvas-gradebook-sync`:**
   - Generalize `dry-run.py`: column-mapping config (CSV column ↔ Canvas assignment), join key (email), and a scoring rule (complete/incomplete vs. raw points).
   - Diff table, then apply.

@@ -423,11 +423,12 @@ Announcement CLI operations:
 
 Spec: `specs/dauber-pi-skills-spec.md` (S3, S7, S8, S10). Each replaces its legacy Pi skill.
 
-- [ ] `canvas-pages` (S3): Markdown/Quarto → HTML → idempotent create/update by slug → optional module placement; replaces `content-publish`
+- [x] `canvas-pages` (S3): Markdown/HTML → idempotent create/update keyed by `page_id` → diff preview → optional module placement; replaced `content-publish`; live-tested in `23788`
 - [ ] `canvas-gradebook-sync` (S7): external CSV → email join → diff → guarded apply → audit log
 - [ ] `canvas-assignments` (S8): instructions + spec → create/update → rubric attach; replaces `assignments-create`
 - [x] `canvas-course-setup` (S10): course pick, `config init --no-input --set`, `.gitignore` hardening, stale-link report; replaced `course-setup`; live-tested in `23788`
-- [ ] CLI gaps: `pages --body-file`; assignment description and group flags
+- [x] CLI gap: `pages --body-file` (+ `body_html`, `page_id`, `html_url`)
+- [ ] CLI gap: assignment description and group flags
 - [x] CI tests for skill helper scripts (stub `dauber` on PATH): `tests/skills/`; CI lints `.pi/skills/`
 
 ### v0.2.0: Agent Skill Reset (PLANNED)

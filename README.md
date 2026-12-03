@@ -407,8 +407,8 @@ Create, update, list, inspect, and delete Canvas pages.
 ```text
 dauber pages list [--course COURSE] [--search TEXT] [--sort title|created_at|updated_at]
 dauber pages show [--course COURSE] PAGE_URL
-dauber pages create [--course COURSE] TITLE [--body TEXT] [--publish]
-dauber pages update [--course COURSE] PAGE_URL [--title TITLE] [--body TEXT]
+dauber pages create [--course COURSE] TITLE [--body TEXT | --body-file FILE] [--publish]
+dauber pages update [--course COURSE] PAGE_URL [--title TITLE] [--body TEXT | --body-file FILE]
 dauber pages delete [--course COURSE] PAGE_URL
 ```
 
@@ -655,6 +655,7 @@ Pi skills include their helper scripts and reference files. Start with these two
 |---|---|
 | `dauber` | Core conventions loaded before any Canvas task: config preflight (`scripts/context.py`), credentials, read vs. write commands, Markdown → HTML, FERPA, preview → approval → confirm write protocol |
 | `canvas-announcements` | Dated Markdown (`_anuncios/YYYY-MM-DD-name.md`) → Pandoc HTML → preview → approved publish (immediate or scheduled with `--post-at`), with duplicate checks and a `.canvas-announcements.jsonl` audit log |
+| `canvas-pages` | Markdown/HTML file → Canvas page, created once and then updated in place (audit log keyed by `page_id`), text-diff preview, unpublished by default, optional module placement |
 | `canvas-course-setup` | Pick the Canvas course, write `dauber/config.toml` non-interactively, add `.gitignore` entries for student data, and report `_variables.yaml` links that still point to an old course copy |
 
 The other Pi skills mirror the Claude Code commands below and are being migrated to the same conventions.

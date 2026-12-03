@@ -11,6 +11,7 @@ from dateutil.parser import isoparse
 from dauber.cli._async import async_command
 from dauber.cli._config_defaults import resolve_course
 from dauber.cli._context import get_context
+from dauber.cli._files import read_body
 from dauber.cli._output import format_output
 from dauber.services import CanvasError
 from dauber.services.discussions import (
@@ -30,20 +31,9 @@ _LIST_HEADERS = ["id", "title", "posted_at", "delayed_post_at", "lock_at", "publ
 
 def _resolve_message(message: str | None, message_file: Path | None) -> str | None:
     """Return the body from --message or --message-file (UTF-8, verbatim)."""
-    if message_file is None:
-        return message
-    if message is not None:
-        raise typer.BadParameter("Use either --message or --message-file, not both.")
-    try:
-        return message_file.read_text(encoding="utf-8")
-    except OSError as exc:
-        raise typer.BadParameter(
-            f"--message-file: cannot read {message_file}: {exc.strerror}"
-        ) from exc
-    except UnicodeDecodeError as exc:
-        raise typer.BadParameter(
-            f"--message-file: {message_file} is not valid UTF-8."
-        ) from exc
+    return read_body(
+        message, message_file, inline_flag="--message", file_flag="--message-file"
+    )
 
 
 def _validate_schedule(delayed_post_at: str | None, lock_at: str | None) -> None:

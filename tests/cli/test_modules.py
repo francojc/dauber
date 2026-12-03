@@ -365,3 +365,29 @@ def test_module_items_list_error(mock_list):
         )
     assert result.exit_code == 1
     assert "forbidden" in result.output
+
+
+@patch("dauber.cli.modules.delete_module", new_callable=AsyncMock)
+def test_modules_delete_json(mock_delete):
+    import json
+
+    mock_delete.return_value = {"id": 5, "deleted": True}
+    with _patch_context():
+        result = runner.invoke(
+            app, ["--format", "json", "modules", "delete", "-c", "1", "5"]
+        )
+    assert result.exit_code == 0
+    assert json.loads(result.output)["id"] == 5
+
+
+@patch("dauber.cli.modules.delete_module_item", new_callable=AsyncMock)
+def test_module_items_delete_json(mock_delete):
+    import json
+
+    mock_delete.return_value = {"id": 9, "deleted": True}
+    with _patch_context():
+        result = runner.invoke(
+            app, ["--format", "json", "modules", "items", "delete", "-c", "1", "5", "9"]
+        )
+    assert result.exit_code == 0
+    assert json.loads(result.output)["id"] == 9
