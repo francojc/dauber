@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-03
+
 ### Added
 
 - Pi skill `dauber`: shared conventions for Canvas work (config/credential preflight via `scripts/context.py`, read/write command map, JSON-to-file handling, Markdown-to-HTML, FERPA, preview → approval → confirm write protocol).
