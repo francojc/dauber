@@ -252,10 +252,16 @@ upstream by the 0.1.11 PyPI publish.
     assessments 13, modules 11, pages 12, discussions 12,
     config 8, config_defaults 14, commands 13, output 6
   - smoke: 3
-- **Integration Tests:** 4 passing against sandbox course `4341` on
-  2026-09-15 (assignment availability, connectivity, ExternalUrl, module
-  items); skipped by default via `addopts = "-m 'not integration'"`; run with
-  `-rs` to surface skip reasons
+- **Integration Tests:** 4 passing against sandbox course `23788` ("Jerid
+  Francom Sandbox 2") on 2026-12-03, credentials via global-config `pass`
+  command (earlier runs: `4341`, 2026-09-15). Shared gating in
+  `tests/integration/conftest.py`; writes need the `sandbox_write` marker and
+  `CANVAS_SANDBOX_WRITE_ENABLED=1`. Skipped by default via
+  `addopts = "-m 'not integration'"`; run with `-rs` to surface skip reasons
+- **Sandbox `23788`:** free use for `[dauber-test]` content with cleanup
+  (approved 2026-12-03). Enrollments: user 1660 (instructor, also formally
+  enrolled as student) and Student View test student 21746. Keep the
+  pre-existing "Dauber v0.1.12 External URL test" module.
 - **Test Coverage:** 90% statement/branch coverage baseline via `uv run python -m pytest --cov=dauber --cov-report=term-missing tests/`
 
 ### Open Defects

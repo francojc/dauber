@@ -12,39 +12,20 @@ from uuid import uuid4
 import pytest
 
 from dauber.core.client import CanvasClient
-from dauber.core.config import Config
+from dauber.core.credentials import load_config
 from dauber.services.assignments import (
     create_assignment,
     get_assignment,
     update_assignment,
 )
 
-pytestmark = pytest.mark.integration
-
-_REQUIRED_ENV = (
-    "CANVAS_API_KEY",
-    "CANVAS_BASE_URL",
-    "CANVAS_SANDBOX_COURSE_ID",
-)
+pytestmark = [pytest.mark.integration, pytest.mark.sandbox_write]
 
 
-def _missing_env() -> list[str]:
-    missing = [name for name in _REQUIRED_ENV if not os.getenv(name)]
-    if os.getenv("CANVAS_SANDBOX_WRITE_ENABLED") != "1":
-        missing.append("CANVAS_SANDBOX_WRITE_ENABLED=1")
-    if os.getenv("CANVAS_SANDBOX_ID") and not os.getenv("CANVAS_SANDBOX_COURSE_ID"):
-        missing.append("(CANVAS_SANDBOX_ID set; expected CANVAS_SANDBOX_COURSE_ID)")
-    return missing
-
-
-@pytest.mark.skipif(
-    bool(_missing_env()),
-    reason=f"missing required environment: {', '.join(_missing_env())}",
-)
 async def test_assignment_availability_dates_create_update_and_clear() -> None:
     """Create, update, clear, and delete a sandbox assignment's dates."""
     course_id = os.environ["CANVAS_SANDBOX_COURSE_ID"]
-    client = CanvasClient(Config())
+    client = CanvasClient(load_config())
     assignment_id: str | None = None
 
     try:

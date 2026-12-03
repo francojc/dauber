@@ -12,7 +12,7 @@ from uuid import uuid4
 import pytest
 
 from dauber.core.client import CanvasClient
-from dauber.core.config import Config
+from dauber.core.credentials import load_config
 from dauber.services.modules import (
     create_module,
     create_module_item,
@@ -21,29 +21,14 @@ from dauber.services.modules import (
     get_module_item,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.sandbox_write]
 
 _EXTERNAL_URL = "https://example.org/dauber-external-url-smoke-test"
 
 
-def _missing_env() -> list[str]:
-    missing = [
-        name
-        for name in ("CANVAS_API_KEY", "CANVAS_BASE_URL", "CANVAS_SANDBOX_COURSE_ID")
-        if not os.getenv(name)
-    ]
-    if os.getenv("CANVAS_SANDBOX_ID") and not os.getenv("CANVAS_SANDBOX_COURSE_ID"):
-        missing.append("(CANVAS_SANDBOX_ID set; expected CANVAS_SANDBOX_COURSE_ID)")
-    return missing
-
-
-@pytest.mark.skipif(
-    bool(_missing_env()),
-    reason=f"missing required environment: {', '.join(_missing_env())}",
-)
 async def test_create_external_url_module_item() -> None:
     """Create, read, and remove ExternalUrl item in temporary unpublished module."""
-    config = Config()
+    config = load_config()
     course_id = os.environ["CANVAS_SANDBOX_COURSE_ID"]
     client = CanvasClient(config)
     module_id: str | None = None
