@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-03
+
+Audit logs move to one folder per course repo.
+
+### Changed
+
+- Skill audit logs now live in `dauber/logs/` in the project root (the directory holding `dauber/config.toml`): `announcements.jsonl`, `pages.jsonl`, `assignments.jsonl`, `setup.jsonl`, and `gradebook/sync-<time>.jsonl`. Records are keyed by the source file's path relative to the project root, so same-named files in different folders no longer collide (`canvas-pages` and `canvas-assignments` used to match on file name only).
+- `canvas-course-setup` adds `dauber/logs/gradebook/` to `.gitignore` (grades per Canvas user ID are student records) and leaves the other logs committable. A pre-0.1.18 `dauber/setup-log.jsonl` is moved to `dauber/logs/setup.jsonl`.
+- Gradebook sync logs are no longer written next to the CSV.
+
+### Added
+
+- Legacy logs written next to source files by 0.1.17 (`.canvas-announcements.jsonl`, `.canvas-pages.jsonl`, `.canvas-assignments.jsonl`) are read automatically and copied into the new log, once, on the first write. Previews never write. The old files are left in place and can be deleted.
+- `dauber` skill preflight (`context.py`) reports the logs folder and warns when `dauber/logs/gradebook/` exists but is not gitignored.
+
 ## [0.1.17] - 2026-12-03
 
 Adds credential lookup via a configurable command (e.g. `pass`) and announcement scheduling, and ships Pi skills batch 2. **Breaking:** there is no default Canvas host; set `CANVAS_BASE_URL` or `canvas_base_url`.
@@ -373,6 +388,7 @@ Initial release. Full Canvas LMS CLI for instructor workflows.
 - `--test` flag for Canvas API connectivity check
 - 234 tests passing across services and CLI layers
 
+[0.1.18]: https://github.com/francojc/dauber/compare/v0.1.17...v0.1.18
 [0.1.17]: https://github.com/francojc/dauber/compare/v0.1.16...v0.1.17
 [0.1.16]: https://github.com/francojc/dauber/compare/v0.1.15...v0.1.16
 [0.1.15]: https://github.com/francojc/dauber/compare/v0.1.14...v0.1.15
