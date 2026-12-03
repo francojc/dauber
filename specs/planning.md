@@ -394,11 +394,11 @@ Packaging and skills (batch 1):
 
 Credential sourcing (design in `specs/dauber-pi-skills-spec.md`, "Credential command"):
 
-- [ ] `canvas_api_key_command` in global config (e.g. `pass show API/CANVAS_API_KEY`); `CANVAS_API_KEY` env still wins
-- [ ] `canvas_base_url` in global config (env still wins)
-- [ ] Clean error (not traceback) when no key source works
-- [ ] `config global` prompts / `--defaults` support for the new keys; `context.py` reports the key *source*
-- [ ] Update `dauber` skill credentials section; `_env.sh` becomes optional
+- [x] `canvas_api_key_command` in global config (e.g. `pass show API/CANVAS_API_KEY`); `CANVAS_API_KEY` env still wins
+- [x] `canvas_base_url` in global config (env still wins); no default host (error)
+- [x] Clean error (not traceback) when no key source works
+- [x] `config global` prompts / `--defaults` support for the new keys; `context.py` reports the key *source*
+- [x] Update `dauber` skill credentials section; `_env.sh` becomes optional
 
 Announcement CLI operations:
 

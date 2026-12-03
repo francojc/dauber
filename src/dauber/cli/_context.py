@@ -7,6 +7,7 @@ from typing import Any
 from dauber.core.cache import CourseCache
 from dauber.core.client import CanvasClient
 from dauber.core.config import Config
+from dauber.core.credentials import load_config
 
 
 class DauberContext:
@@ -23,7 +24,7 @@ class DauberContext:
     @property
     def config(self) -> Config:
         if self._config is None:
-            self._config = Config()
+            self._config = load_config()
             self._config.validate_config()
         return self._config
 

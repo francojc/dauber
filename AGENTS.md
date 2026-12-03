@@ -54,8 +54,11 @@ patterns dauber adapts. Reference only -- no runtime dependency.
   The CourseCache handles bidirectional mapping. Always resolve
   through the cache.
 - Never read .env files directly. Canvas API token comes from
-  `CANVAS_API_KEY` env var via pydantic-settings. The base URL
-  comes from `CANVAS_BASE_URL`; `/api/v1` is appended automatically.
+  `CANVAS_API_KEY` env, else a key command (`CANVAS_API_KEY_COMMAND`
+  env or global-config `canvas_api_key_command`); base URL from
+  `CANVAS_BASE_URL` or global-config `canvas_base_url`, no default host.
+  Resolution lives in `core/credentials.py`; `/api/v1` is appended
+  automatically. Credential keys in local config are ignored.
 - Async bridging: services are async, Typer callbacks are sync.
   Use the `_async.py` bridge decorator to call services from CLI.
 - Output formatting: all commands support `--format` (table/json/plain/csv).

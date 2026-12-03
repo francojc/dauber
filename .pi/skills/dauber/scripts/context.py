@@ -101,10 +101,22 @@ def main() -> int:
         )[:5]
 
     tools = {t: bool(shutil.which(t)) for t in ["dauber", *args.require]}
-    creds = {
-        "CANVAS_API_KEY": bool(os.environ.get("CANVAS_API_KEY")),
-        "CANVAS_BASE_URL": os.environ.get("CANVAS_BASE_URL") or None,
-    }
+    # Mirrors dauber.core.credentials: env first, then global config only.
+    # The key command is reported, never run.
+    if os.environ.get("CANVAS_API_KEY"):
+        key_source = "env"
+    elif os.environ.get("CANVAS_API_KEY_COMMAND"):
+        key_source = "command (env CANVAS_API_KEY_COMMAND)"
+    elif global_cfg.get("canvas_api_key_command"):
+        key_source = "command (global config)"
+    else:
+        key_source = None
+    if os.environ.get("CANVAS_BASE_URL"):
+        base_url, base_source = os.environ["CANVAS_BASE_URL"], "env"
+    elif global_cfg.get("canvas_base_url"):
+        base_url, base_source = str(global_cfg["canvas_base_url"]), "global config"
+    else:
+        base_url, base_source = None, None
 
     problems = []
     if not tools["dauber"]:
@@ -116,12 +128,19 @@ def main() -> int:
         problems.append(
             "no canvas_course_id (run `dauber config init` or pass --course)"
         )
-    if not creds["CANVAS_API_KEY"]:
-        problems.append("CANVAS_API_KEY not set in environment")
-    if not creds["CANVAS_BASE_URL"]:
+    if not key_source:
         problems.append(
-            "CANVAS_BASE_URL not set (dauber falls back to its default host)"
+            "no Canvas API key source (CANVAS_API_KEY env or "
+            "canvas_api_key_command in global config)"
         )
+    if not base_url:
+        problems.append(
+            "no Canvas base URL (CANVAS_BASE_URL env or canvas_base_url "
+            "in global config)"
+        )
+    for field in ("canvas_api_key_command", "canvas_base_url"):
+        if local_cfg.get(field):
+            problems.append(f"{field} in local config is ignored by dauber")
 
     report = {
         "project_root": str(project_root) if project_root else None,
@@ -130,8 +149,8 @@ def main() -> int:
         "course": {k: v["value"] for k, v in course.items()},
         "sources": {k: v["source"] for k, v in course.items()},
         "credentials": {
-            "CANVAS_API_KEY": "set" if creds["CANVAS_API_KEY"] else "missing",
-            "CANVAS_BASE_URL": creds["CANVAS_BASE_URL"] or "missing",
+            "api_key": key_source or "missing",
+            "base_url": f"{base_url} [{base_source}]" if base_url else "missing",
         },
         "env_helpers": env_helpers,
         "tools": tools,
@@ -154,7 +173,7 @@ def main() -> int:
         for k, v in report["credentials"].items():
             print(f"  {k:<18} {v}")
         if env_helpers:
-            print("Env helpers (source one to load credentials):")
+            print("Env helpers (fallback; source in the same command as dauber):")
             for h in env_helpers:
                 print(f"  {h}")
         print("Tools:")
@@ -167,7 +186,7 @@ def main() -> int:
         else:
             print("Ready.")
 
-    hard = [p for p in problems if not p.startswith("CANVAS_BASE_URL")]
+    hard = [p for p in problems if "is ignored" not in p]
     return 1 if hard else 0
 
 

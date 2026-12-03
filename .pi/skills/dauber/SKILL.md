@@ -16,7 +16,7 @@ Run once per task, from the course project root:
 python3 <skill-dir>/scripts/context.py            # add --require pandoc etc. as needed
 ```
 
-It reports merged course config (local `./dauber/config.toml` over global `~/.config/dauber/config.toml`), credential presence (never values), any `_env.sh` helpers in the project, and missing tools. It never calls Canvas.
+It reports merged course config (local `./dauber/config.toml` over global `~/.config/dauber/config.toml`), credential sources (never values), any `_env.sh` helpers in the project, and missing tools. It never calls Canvas.
 
 - No `canvas_course_id` → ask the user, or offer `dauber config init`. Do not guess.
 - Use config values instead of hard-coding: `canvas_course_id`, `course_code`, `feedback_language`, `formality`, `language_level`, `anonymize`.
@@ -24,17 +24,17 @@ It reports merged course config (local `./dauber/config.toml` over global `~/.co
 
 ## 2. Credentials
 
-- dauber reads `CANVAS_API_KEY` and `CANVAS_BASE_URL` from the environment only.
-- If missing, look for a project `_env.sh` (preflight lists them) and source it **in the same bash call** as dauber. Each tool call is a fresh shell; exports do not persist:
+- dauber (≥ 0.1.17) resolves credentials itself. API key: `CANVAS_API_KEY` env, else `CANVAS_API_KEY_COMMAND` env, else `canvas_api_key_command` in the **global** config (e.g. `pass show API/CANVAS_API_KEY`). Base URL: `CANVAS_BASE_URL` env, else `canvas_base_url` in the global config. There is no default host.
+- Preflight reports the key *source* (`env`, `command (global config)`, `missing`) without running the command.
+- Start with plain `dauber --test` (prints `Connected as …`). If it reports a missing key or base URL and the project has an `_env.sh` (preflight lists them), source it **in the same bash call**; each tool call is a fresh shell:
 
   ```bash
   source path/to/_env.sh >/dev/null && dauber --test
   ```
 
-- If no helper exists, stop and ask the user how credentials are provided. Do not search `pass`, keychains, or dotfiles on your own.
-- Never print, echo, log, or write the token. No `echo $CANVAS_API_KEY`, no `env | grep CANVAS`, no `set -x` around credential loading.
-- `CANVAS_BASE_URL` unset means dauber uses its built-in default host, which is probably the wrong institution. Treat as a blocker for writes.
-- Verify with `dauber --test` (prints `Connected as …`) before the first Canvas call in a task.
+- If neither works, stop and ask the user how credentials are provided. Do not search `pass`, keychains, or dotfiles on your own, and do not edit the global config without asking.
+- Never print, echo, log, or write the token. No `echo $CANVAS_API_KEY`, no running the key command yourself, no `env | grep CANVAS`, no `set -x` around credential loading.
+- `canvas_api_key_command` and `canvas_base_url` in a *local* `dauber/config.toml` are ignored (a cloned repo must not run commands or redirect the token).
 
 ## 3. Reading Canvas
 
@@ -49,7 +49,6 @@ It reports merged course config (local `./dauber/config.toml` over global `~/.co
 - Resolve names to IDs by listing and matching. If more than one item matches, show the candidates and ask.
 - Known quirks:
   - `config show` ignores `--format json`; use `scripts/context.py --json` instead.
-  - Missing credentials produce a Python traceback rather than a clean error; read the last line.
   - `discussions show` returns `message` with HTML stripped; it is not a faithful copy of the posted body.
 
 See `references/commands.md` for the full command map with read/write classification.

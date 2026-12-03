@@ -264,7 +264,7 @@ upstream by the 0.1.11 PyPI publish.
 - **Critical:** 0
 - **High:** 0 (`commands install` on PyPI installs fixed in v0.1.16)
 - **Medium:** 0
-- **Low:** 3 – `config show` ignores `--format json`; missing `CANVAS_API_KEY` raises a traceback instead of a clean error; `discussions show` strips HTML from `message`
+- **Low:** 2 – `config show` ignores `--format json`; `discussions show` strips HTML from `message` (missing-credential traceback fixed on `feat/credential-command`)
 
 ## Feature Progress
 
@@ -437,9 +437,11 @@ upstream by the 0.1.11 PyPI publish.
 Working branch: `feat/credential-command`. Spec: `specs/dauber-pi-skills-spec.md`.
 
 - [x] v0.1.16 released (PR #10, tag `v0.1.16`, PyPI 2026-12-03); global skills installed from PyPI; spa282 local `canvas-announcements` copy removed (staged in spa282, not committed)
-- [ ] Credential command: config resolution + tests (TDD), clean missing-key error
-- [ ] Decide base-URL default (error vs. illinois.edu fallback)
-- [ ] Update `dauber` skill credentials section and `context.py` key-source report
+- [x] Credential command: `core/credentials.py`, 19 new tests, clean missing-credential error; verified live with `pass`
+- [x] Base-URL default removed (decided 2026-12-03: error, no fallback)
+- [x] `dauber` skill credentials section and `context.py` key-source report
+- [ ] Global config: add `canvas_base_url` + `canvas_api_key_command` (user edit; agent blocked by tirith dotfile guard)
+- [ ] Announcement operations (`--message-file`, `message_html`, scheduling)
 
 ### Medium-term Goals (Next Few Sessions)
 
@@ -456,6 +458,7 @@ Working branch: `feat/credential-command`. Spec: `specs/dauber-pi-skills-spec.md
 - Resolved 2026-12-03: release mapping – v0.1.16 = packaging fix + batch 1; announcement ops + credential command → v0.1.17; batch 2 → v0.1.18.
 - Resolved 2026-12-03: `discussions show` gains a `message_html` field (not a `--raw` flag).
 - Resolved 2026-12-03: credentials stay env-first, with a configurable command fallback (`pass`).
+- Resolved 2026-12-03: no default Canvas host; missing base URL is an error.
 - Resolved 2026-12-03: which skills survive – superseded by the skill catalog in `specs/dauber-pi-skills-spec.md`.
 
 ## Release Planning

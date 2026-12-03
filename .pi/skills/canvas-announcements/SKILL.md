@@ -72,10 +72,11 @@ Review with the user:
 Only after the user approves the exact preview:
 
 ```bash
-source path/to/_env.sh >/dev/null && \
 python3 <skill-dir>/scripts/announcement.py _anuncios/YYYY-MM-DD-name.md \
   --publish --confirm PUBLISH
 ```
+
+If dauber cannot find credentials, prefix with `source path/to/_env.sh >/dev/null &&` (see the `dauber` skill, section 2).
 
 - The script re-renders, re-checks Canvas and the audit log for duplicates, prints the preview again, then calls `dauber discussions create --announcement --publish`.
 - If a duplicate is detected it stops. Ask the user; add `--allow-duplicate` only on their explicit go-ahead.
