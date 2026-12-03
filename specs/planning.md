@@ -412,8 +412,9 @@ Announcement CLI operations:
 - [x] Date edits preserve draft state (Canvas auto-publishes drafts otherwise)
 - [ ] Add useful announcement-list filters after migration use confirms need
       (`--published/--unpublished`, `--search`) – deferred, no demand yet
-- [ ] Update `canvas-announcements` helper to use `--message-file` and, if
-      supported, scheduled publication (replaces the planned `discuss-announce` repair)
+- [x] Update `canvas-announcements` helper to use `--message-file` and scheduled
+      publication (`--post-at`, `--lock-at`); verified live in `23788` (student
+      view hidden until post time)
 - [x] `discussions show`: add `message_html` field (decided 2026-12-03; keep stripped `message` for compatibility)
 - [x] `config show` honours `--format json`
 - [x] Add mocked service/CLI tests and opt-in Canvas-sandbox mutation tests (`tests/integration/test_announcements.py`)
@@ -427,7 +428,7 @@ Spec: `specs/dauber-pi-skills-spec.md` (S3, S7, S8, S10). Each replaces its lega
 - [ ] `canvas-assignments` (S8): instructions + spec → create/update → rubric attach; replaces `assignments-create`
 - [ ] `canvas-course-setup` (S10): config, `_env.sh` template, `.gitignore`, Canvas links; replaces `course-setup`
 - [ ] CLI gaps: `pages --body-file`; assignment description and group flags
-- [ ] CI tests for skill helper scripts (stub `dauber` on PATH)
+- [x] CI tests for skill helper scripts (stub `dauber` on PATH): `tests/skills/`; CI lints `.pi/skills/`
 
 ### v0.2.0: Agent Skill Reset (PLANNED)
 

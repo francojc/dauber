@@ -1,7 +1,7 @@
 ---
 name: canvas-announcements
 description: Draft, preview, and publish Canvas course announcements from dated Markdown files (e.g. _anuncios/YYYY-MM-DD-name.md) through dauber, with duplicate checks, an audit log, and an explicit approval gate. Use when writing, revising, reviewing, or posting a Canvas announcement.
-compatibility: Requires dauber, Python 3.11+, and Pandoc. Read the `dauber` skill first. Publishing requires explicit user approval.
+compatibility: Requires dauber >= 0.1.17, Python 3.11+, and Pandoc. Read the `dauber` skill first. Publishing requires explicit user approval.
 ---
 
 # Canvas announcements
@@ -13,7 +13,7 @@ Markdown source in the repo → Pandoc HTML → preview → user approval → pu
 ## Safety rules
 
 - Default is preview only. No Canvas write unless the user explicitly approves the exact preview (course, title, body).
-- Publishing an announcement notifies students immediately; there is no draft step in this workflow. Say so when asking for approval.
+- Publishing without `--post-at` notifies students immediately. With `--post-at`, Canvas holds the announcement and notifies students at that time. Canvas has no draft announcements, so scheduling is the only way to stage one. State which applies when asking for approval.
 - Approval of an earlier version does not carry over. Any edit → regenerate → re-preview → re-approve.
 - `--confirm PUBLISH` and `--allow-duplicate` are guards you pass only after the user has approved in conversation. Never add them on your own initiative.
 - Edit the source file only when the user asks for content changes.
@@ -34,7 +34,7 @@ First nonblank line is an ATX heading – it becomes the Canvas title and is rem
 Body in GitHub-Flavored Markdown.
 ```
 
-The date in the filename is the intended posting date; it is not scheduled in Canvas.
+The date in the filename is the intended posting date. It is scheduled in Canvas only when you pass `--post-at` (`--post-at filename@08:00` uses that date at 08:00 local time).
 
 ## Drafting
 
@@ -57,7 +57,8 @@ python3 <skill-dir>/scripts/announcement.py _anuncios/YYYY-MM-DD-name.md \
 
 - Course defaults to `canvas_course_id` from config; pass `--course` to override.
 - Add `--check-remote` (read-only Canvas call, needs credentials per the `dauber` skill) to flag announcements already on Canvas with the same title.
-- The script also warns about local images, past-dated files, and earlier publishes recorded in the audit log.
+- The script also warns about local images, past-dated files, a `--post-at` date that differs from the filename, and earlier publishes recorded in the audit log.
+- Add `--post-at WHEN` (and optionally `--lock-at ISO`) to preview a scheduled post. `WHEN` is ISO 8601 with offset (`2026-12-09T08:00:00-05:00`) or `filename@HH:MM`. The preview's `Posts:` line shows the local time; confirm it with the user.
 
 Review with the user:
 
@@ -78,12 +79,13 @@ python3 <skill-dir>/scripts/announcement.py _anuncios/YYYY-MM-DD-name.md \
 
 If dauber cannot find credentials, prefix with `source path/to/_env.sh >/dev/null &&` (see the `dauber` skill, section 2).
 
-- The script re-renders, re-checks Canvas and the audit log for duplicates, prints the preview again, then calls `dauber discussions create --announcement --publish`.
+- The script re-renders, re-checks Canvas and the audit log for duplicates, prints the preview again, then calls `dauber discussions create --announcement --publish --message-file …` (plus `--delayed-post-at` / `--lock-at` when scheduled).
+- Pass the same `--post-at` / `--lock-at` values that the user approved in the preview.
 - If a duplicate is detected it stops. Ask the user; add `--allow-duplicate` only on their explicit go-ahead.
 - `--pinned` pins the announcement (ask first).
-- On success it appends a record (`published_at`, `source`, `course`, `title`, `sha`, `id`) to `.canvas-announcements.jsonl` next to the source. This log contains no student data; suggest committing it with the source.
+- On success it appends a record (`published_at`, `source`, `course`, `title`, `sha`, `id`, `post_at`, `lock_at`, `html_url`) to `.canvas-announcements.jsonl` next to the source. This log contains no student data; suggest committing it with the source.
 
-Report the Canvas `id` and `published` state to the user.
+Report the Canvas `id`, `html_url`, and, if scheduled, the local posting time to the user.
 
 ## Corrections after publishing
 
@@ -92,10 +94,12 @@ Canvas announcements can be edited, but students already received the original n
 1. Edit in place – update the source file, regenerate HTML, preview, get approval, then:
 
    ```bash
-   dauber --format json discussions update TOPIC_ID --course COURSE --message "$(cat /tmp/canvas-announcement.html)"
+   dauber --format json discussions update TOPIC_ID --course COURSE \
+     --message-file /tmp/canvas-announcement.html
    ```
 
    (`TOPIC_ID` is in the audit log.) Re-preview before running.
+3. A scheduled announcement that has not posted yet can be moved or cancelled without students seeing anything: `discussions update TOPIC_ID --delayed-post-at NEW` or delete it in Canvas. `--clear-delayed-post-at` posts it **now** (notifies students) – ask first.
 2. A short follow-up announcement – usually better for changed dates or times, since edits do not re-notify.
 
 ## Failure handling

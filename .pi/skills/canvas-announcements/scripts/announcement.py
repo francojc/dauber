@@ -9,9 +9,17 @@ existing announcements (read-only) to flag duplicates. With
 --publish --confirm PUBLISH, posts the announcement and appends an audit
 record to <dir>/.canvas-announcements.jsonl.
 
+--post-at schedules the announcement: Canvas keeps it hidden and notifies
+students at that time. Pass an ISO 8601 datetime with offset, or
+"filename@HH:MM" to use the date in the filename at local time.
+
 Usage:
   announcement.py SOURCE.md [--course ID] [--html-out FILE] [--check-remote]
+                  [--post-at WHEN] [--lock-at ISO]
   announcement.py SOURCE.md --publish --confirm PUBLISH [--allow-duplicate]
+                  [--post-at WHEN] [--lock-at ISO] [--pinned]
+
+Requires dauber >= 0.1.17 (--message-file, --delayed-post-at).
 """
 
 from __future__ import annotations
@@ -34,6 +42,7 @@ FILENAME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
 HEADING_RE = re.compile(r"^#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*$")
 LOCAL_IMAGE_RE = re.compile(r"!\[[^\]]*\]\((?!https?://)([^)\s]+)")
 LOG_NAME = ".canvas-announcements.jsonl"
+FILENAME_AT_RE = re.compile(r"^filename@(\d{1,2}):(\d{2})$")
 
 
 def fail(message: str) -> NoReturn:
@@ -127,6 +136,44 @@ def digest(title: str, html: str) -> str:
     return hashlib.sha256(f"{title}\n{html}".encode()).hexdigest()[:16]
 
 
+# --------------------------------------------------------------------------- schedule
+
+
+def parse_when(value: str, option: str, file_date: str) -> dt.datetime:
+    """Parse an ISO 8601 datetime with offset, or filename@HH:MM (local time)."""
+    m = FILENAME_AT_RE.fullmatch(value)
+    if m:
+        hour, minute = int(m.group(1)), int(m.group(2))
+        if hour > 23 or minute > 59:
+            fail(f"{option}: invalid time in {value!r}")
+        naive = dt.datetime.combine(
+            dt.date.fromisoformat(file_date), dt.time(hour, minute)
+        )
+        return naive.astimezone()  # local zone, with offset
+    try:
+        when = dt.datetime.fromisoformat(value)
+    except ValueError:
+        fail(
+            f"{option} must be ISO 8601 (e.g. 2026-12-09T08:00:00-05:00) or filename@HH:MM"
+        )
+    if when.tzinfo is None:
+        fail(f"{option} needs a UTC offset (e.g. -05:00) so the time is unambiguous")
+    return when
+
+
+def check_schedule(post_at: dt.datetime | None, lock_at: dt.datetime | None) -> None:
+    now = dt.datetime.now().astimezone()
+    if post_at is not None and post_at <= now:
+        fail("--post-at is in the past; omit it to post immediately")
+    if lock_at is not None and lock_at <= (post_at or now):
+        fail("--lock-at must be after the posting time")
+
+
+def fmt_local(when: dt.datetime) -> str:
+    local = when.astimezone()
+    return f"{local:%Y-%m-%d %H:%M} {local.tzname()} ({when.isoformat()})"
+
+
 # --------------------------------------------------------------------------- canvas
 
 
@@ -184,12 +231,21 @@ def print_preview(
     title: str,
     html: str,
     warnings: list[str],
+    post_at: dt.datetime | None = None,
+    lock_at: dt.datetime | None = None,
 ) -> None:
     print("=== Canvas announcement preview ===")
     print(f"Source:   {source}")
     print(f"Course:   {course} ({cfg.get('course_code', '?')})")
     print(f"Language: {cfg.get('feedback_language') or '(not set)'}")
     print(f"Dated:    {date}")
+    print(
+        f"Posts:    {fmt_local(post_at)} – scheduled; students notified then"
+        if post_at
+        else "Posts:    immediately on publish (students notified)"
+    )
+    if lock_at:
+        print(f"Locks:    {fmt_local(lock_at)}")
     print(f"Title:    {title}")
     print("--- HTML body ---")
     print(html, end="")
@@ -198,19 +254,33 @@ def print_preview(
         print(f"WARNING: {w}")
 
 
-def publish(course: str, title: str, html: str, pinned: bool) -> dict:
+def publish(
+    course: str,
+    title: str,
+    html: str,
+    pinned: bool,
+    post_at: dt.datetime | None,
+    lock_at: dt.datetime | None,
+) -> dict:
     dauber = shutil.which("dauber")
     if dauber is None:
         fail("dauber not found on PATH")
-    command = [
-        dauber, "--format", "json", "discussions", "create",
-        "--course", course, title,
-        "--message", html,
-        "--announcement", "--publish",
-    ]  # fmt: skip
-    if pinned:
-        command.append("--pinned")
-    result = subprocess.run(command, text=True, capture_output=True, check=False)
+    with tempfile.TemporaryDirectory(prefix="dauber-announcement-") as tmpdir:
+        body_file = Path(tmpdir) / "body.html"
+        body_file.write_text(html, encoding="utf-8")
+        command = [
+            dauber, "--format", "json", "discussions", "create",
+            "--course", course, title,
+            "--message-file", str(body_file),
+            "--announcement", "--publish",
+        ]  # fmt: skip
+        if post_at:
+            command += ["--delayed-post-at", post_at.isoformat()]
+        if lock_at:
+            command += ["--lock-at", lock_at.isoformat()]
+        if pinned:
+            command.append("--pinned")
+        result = subprocess.run(command, text=True, capture_output=True, check=False)
     if result.returncode != 0:
         last = (result.stderr.strip().splitlines() or ["unknown error"])[-1]
         print(result.stdout, end="")
@@ -245,6 +315,13 @@ def main() -> None:
     ap.add_argument("--confirm", help="must be exactly PUBLISH")
     ap.add_argument("--pinned", action="store_true", help="pin the announcement")
     ap.add_argument(
+        "--post-at",
+        help="schedule: ISO 8601 with offset, or filename@HH:MM (local time)",
+    )
+    ap.add_argument(
+        "--lock-at", help="close replies at this time (ISO 8601 with offset)"
+    )
+    ap.add_argument(
         "--allow-duplicate", action="store_true", help="publish even if already posted"
     )
     args = ap.parse_args()
@@ -263,6 +340,9 @@ def main() -> None:
         fail("no course: pass --course or set canvas_course_id in dauber/config.toml")
 
     date, title, body = parse_source(source)
+    post_at = parse_when(args.post_at, "--post-at", date) if args.post_at else None
+    lock_at = parse_when(args.lock_at, "--lock-at", date) if args.lock_at else None
+    check_schedule(post_at, lock_at)
     html = render(body)
     if args.html_out:
         try:
@@ -275,6 +355,8 @@ def main() -> None:
         warnings.append(f"local image will not upload: {img}")
     if date < dt.date.today().isoformat():
         warnings.append(f"source is dated {date}, before today")
+    if post_at and post_at.astimezone().date().isoformat() != date:
+        warnings.append(f"--post-at date differs from the filename date {date}")
 
     log_path = source.parent / LOG_NAME
     sha = digest(title, html)
@@ -291,12 +373,21 @@ def main() -> None:
     if args.check_remote or args.publish:
         dupes = remote_duplicates(course, title)
         for d in dupes:
+            # Canvas sets posted_at at creation even for delayed posts, so a
+            # delayed_post_at takes precedence (verified live 2026-12-03).
+            when = (
+                f"scheduled {d['delayed_post_at']}"
+                if d.get("delayed_post_at")
+                else f"posted {d['posted_at']}"
+                if d.get("posted_at")
+                else "posted unknown"
+            )
             warnings.append(
-                f"Canvas already has an announcement with this title (id {d.get('id')}, "
-                f"posted {d.get('posted_at') or 'unknown'})"
+                f"Canvas already has an announcement with this title "
+                f"(id {d.get('id')}, {when})"
             )
 
-    print_preview(source, course, cfg, date, title, html, warnings)
+    print_preview(source, course, cfg, date, title, html, warnings, post_at, lock_at)
 
     if not args.publish:
         return
@@ -306,8 +397,11 @@ def main() -> None:
             "possible duplicate; re-run with --allow-duplicate only if the user confirms"
         )
 
-    print("Publishing live announcement (students are notified)...")
-    response = publish(course, title, html, args.pinned)
+    if post_at:
+        print(f"Scheduling announcement for {fmt_local(post_at)}...")
+    else:
+        print("Publishing live announcement (students are notified)...")
+    response = publish(course, title, html, args.pinned, post_at, lock_at)
 
     record = {
         "published_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -317,6 +411,9 @@ def main() -> None:
         "sha": sha,
         "id": response.get("id"),
         "published": response.get("published"),
+        "post_at": response.get("delayed_post_at"),
+        "lock_at": response.get("lock_at"),
+        "html_url": response.get("html_url"),
     }
     with log_path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(record, ensure_ascii=False) + "\n")

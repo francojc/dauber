@@ -368,8 +368,8 @@ upstream by the 0.1.11 PyPI publish.
   course-overview, course-setup, grading-overview, rubrics-create) still
   reference `.claude/` paths and slash commands; each is replaced by a
   `canvas-*` skill in batches 2–3.
-- Skill helper scripts (`.pi/skills/*/scripts/*.py`) are not yet in CI; tested
-  manually with a stub `dauber`.
+- Skill helper scripts tested in CI via `tests/skills/` (stub `dauber`); add a
+  test module for each new skill script.
 - Bundled Claude and Pi skills duplicate content and have drifted from current
   CLI syntax: several use positional course arguments removed in v0.1.4.
   v0.2.0 resolves this with canonical source, generated adapters, and CI
@@ -448,8 +448,8 @@ Working branch: `feat/credential-command`. Spec: `specs/dauber-pi-skills-spec.md
 - [ ] Global config: add `canvas_base_url` + `canvas_api_key_command` (user edit; agent blocked by tirith dotfile guard)
 - [x] Announcement operations: `--message-file`, `message_html`, `--delayed-post-at` / `--lock-at` / clears, richer projections; draft-publish quirk fixed; 6 sandbox integration tests pass in `23788`
 - [x] `config show --format json`; table output renders `[...]` literally
-- [ ] `canvas-announcements` helper → `--message-file` + scheduling
-- [ ] CI tests for skill helper scripts (stub `dauber`)
+- [x] `canvas-announcements` helper → `--message-file` + `--post-at` / `--lock-at`; live scheduled post verified hidden from students, then deleted
+- [x] CI tests for skill helper scripts: `tests/skills/` (stub `dauber` + `pandoc` on PATH, 13 tests); CI lints `.pi/skills/`
 - [ ] Batch 2 skills
 
 ### Medium-term Goals (Next Few Sessions)
