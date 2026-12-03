@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [0.1.17] - 2026-12-03
+
+Adds credential lookup via a configurable command (e.g. `pass`) and announcement scheduling, and ships Pi skills batch 2. **Breaking:** there is no default Canvas host; set `CANVAS_BASE_URL` or `canvas_base_url`.
+
 ### Added
 
 - Credential command: when `CANVAS_API_KEY` is unset, dauber runs `canvas_api_key_command` from the global config (or `CANVAS_API_KEY_COMMAND`), e.g. `pass show API/CANVAS_API_KEY`, and uses the first output line. Runs without a shell, with a timeout, only when a command needs Canvas.
@@ -19,6 +23,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Pi skill `canvas-gradebook-sync`: external CSV + TOML column map → email-joined grade plan (complete/points rules, blank policy) → apply only the approved plan id; refuses on drift, holds grade decreases, blocks unpublished assignments; PII-free JSONL audit log.
 - `courses enrollments` adds `roles` (every enrollment per user), `is_student`, and `is_test_student`, and includes the Student View test student. The table shows `roles`.
 - `canvas_base_url` in the global config, used when `CANVAS_BASE_URL` is unset. `config global` prompts for both keys; `config init` asks for whichever is missing and saves it to the global config.
+- `config init --no-input --set KEY=VALUE`: write local config without prompts (for scripts and agents); rejects unknown and global-only keys.
+- Pi skill `canvas-course-setup` (replaces `course-setup`): course lookup, dry-run plan, guarded apply (`--confirm WRITE`) via `config init --no-input`, `.gitignore` hardening for student data, and a stale-link report for `_variables.yaml`.
+- CI lints `.pi/skills/` and tests skill helper scripts with a stub `dauber` (`tests/skills/`).
 
 ### Changed
 
@@ -26,9 +33,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Credential keys in a local `dauber/config.toml` are ignored with a warning.
 - `dauber` Pi skill: preflight reports credential sources; `_env.sh` is now a fallback.
 - `canvas-announcements` skill: bodies go through `--message-file`; `--post-at` (ISO with offset or `filename@HH:MM`) and `--lock-at` schedule the announcement; the audit log records `post_at`, `lock_at`, `html_url`. Requires dauber 0.1.17.
-- `config init --no-input --set KEY=VALUE`: write local config without prompts (for scripts and agents); rejects unknown and global-only keys.
-- Pi skill `canvas-course-setup` (replaces `course-setup`): course lookup, dry-run plan, guarded apply (`--confirm WRITE`) via `config init --no-input`, `.gitignore` hardening for student data, and a stale-link report for `_variables.yaml`.
-- CI lints `.pi/skills/` and tests skill helper scripts with a stub `dauber` (`tests/skills/`).
 
 ### Removed
 
@@ -369,6 +373,13 @@ Initial release. Full Canvas LMS CLI for instructor workflows.
 - `--test` flag for Canvas API connectivity check
 - 234 tests passing across services and CLI layers
 
+[0.1.17]: https://github.com/francojc/dauber/compare/v0.1.16...v0.1.17
+[0.1.16]: https://github.com/francojc/dauber/compare/v0.1.15...v0.1.16
+[0.1.15]: https://github.com/francojc/dauber/compare/v0.1.14...v0.1.15
+[0.1.14]: https://github.com/francojc/dauber/compare/v0.1.13...v0.1.14
+[0.1.13]: https://github.com/francojc/dauber/compare/v0.1.12...v0.1.13
+[0.1.12]: https://github.com/francojc/dauber/compare/v0.1.11...v0.1.12
+[0.1.11]: https://github.com/francojc/dauber/compare/v0.1.10...v0.1.11
 [0.1.10]: https://github.com/francojc/dauber/compare/v0.1.9...v0.1.10
 [0.1.9]: https://github.com/francojc/dauber/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/francojc/dauber/compare/v0.1.7...v0.1.8
