@@ -8,7 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ### Added
 
 - Credential command: when `CANVAS_API_KEY` is unset, dauber runs `canvas_api_key_command` from the global config (or `CANVAS_API_KEY_COMMAND`), e.g. `pass show API/CANVAS_API_KEY`, and uses the first output line. Runs without a shell, with a timeout, only when a command needs Canvas.
-- `canvas_base_url` in the global config, used when `CANVAS_BASE_URL` is unset. `config global` prompts for both keys.
+- `canvas_base_url` in the global config, used when `CANVAS_BASE_URL` is unset. `config global` prompts for both keys; `config init` asks for whichever is missing and saves it to the global config.
 
 ### Changed
 
