@@ -57,20 +57,25 @@ def test_config_show_not_set_fields():
 
 
 def test_config_init_interactive(tmp_path):
-    inputs = "\n".join(
-        [
-            "Test Course",  # course_title
-            "TST-101",  # course_code
-            "99999",  # canvas_course_id
-            "Spring",  # term
-            "2026",  # year
-            "undergraduate",  # level
-            "English",  # feedback_language
-            "n",  # language_learning
-            "NA",  # language_level
-            "casual",  # formality
-            "n",  # anonymize
-        ]
+    inputs = (
+        "\n".join(
+            [
+                "Test Course",  # course_title
+                "TST-101",  # course_code
+                "99999",  # canvas_course_id
+                "Spring",  # term
+                "2026",  # year
+                "undergraduate",  # level
+                "English",  # feedback_language
+                "n",  # language_learning
+                "NA",  # language_level
+                "casual",  # formality
+                "n",  # anonymize
+                "",  # canvas_base_url (global, skipped)
+                "",  # canvas_api_key_command (global, skipped)
+            ]
+        )
+        + "\n"
     )
     with (
         patch("dauber.cli.config.read_global_config", return_value={}),
@@ -95,20 +100,25 @@ def test_config_init_interactive(tmp_path):
 def test_config_init_prefills_from_global(tmp_path):
     global_cfg = {"level": "graduate", "feedback_language": "Spanish"}
     # Just press enter for each prompt to accept defaults
-    inputs = "\n".join(
-        [
-            "Test Course",  # course_title (no global default)
-            "TST-101",  # course_code
-            "99999",  # canvas_course_id
-            "Spring",  # term
-            "2026",  # year
-            "",  # level (should prefill "graduate")
-            "",  # feedback_language (should prefill "Spanish")
-            "n",  # language_learning
-            "NA",  # language_level
-            "casual",  # formality
-            "n",  # anonymize
-        ]
+    inputs = (
+        "\n".join(
+            [
+                "Test Course",  # course_title (no global default)
+                "TST-101",  # course_code
+                "99999",  # canvas_course_id
+                "Spring",  # term
+                "2026",  # year
+                "",  # level (should prefill "graduate")
+                "",  # feedback_language (should prefill "Spanish")
+                "n",  # language_learning
+                "NA",  # language_level
+                "casual",  # formality
+                "n",  # anonymize
+                "",  # canvas_base_url (global, skipped)
+                "",  # canvas_api_key_command (global, skipped)
+            ]
+        )
+        + "\n"
     )
     with (
         patch("dauber.cli.config.read_global_config", return_value=global_cfg),
@@ -258,3 +268,96 @@ def test_command_without_credentials_exits_cleanly(monkeypatch):
     assert "base URL not set" in result.output
     assert "Traceback" not in result.output
     assert not isinstance(result.exception, ValueError)
+
+
+_INIT_ANSWERS = [
+    "Test Course",
+    "TST-101",
+    "99999",
+    "Spring",
+    "2026",
+    "undergraduate",
+    "English",
+    "n",
+    "NA",
+    "casual",
+    "n",
+]
+
+
+def test_config_init_prompts_missing_credentials_into_global(tmp_path):
+    """Missing credential keys are asked for and written to the global config."""
+    inputs = (
+        "\n".join(
+            _INIT_ANSWERS + ["https://canvas.test", "pass show API/CANVAS_API_KEY"]
+        )
+        + "\n"
+    )
+    existing_global = {"name": "Jane"}
+    with (
+        patch("dauber.cli.config.read_global_config", return_value=existing_global),
+        patch("dauber.cli.config.read_local_config", return_value={}),
+        patch(
+            "dauber.cli.config.write_local_config",
+            return_value=tmp_path / "dauber" / "config.toml",
+        ) as mock_local,
+        patch(
+            "dauber.cli.config.write_global_config",
+            return_value=tmp_path / "global.toml",
+        ) as mock_global,
+    ):
+        result = runner.invoke(
+            app, ["config", "init", "--base", str(tmp_path)], input=inputs
+        )
+    assert result.exit_code == 0, result.output
+    local = mock_local.call_args[0][0]
+    assert "canvas_base_url" not in local
+    assert "canvas_api_key_command" not in local
+    mock_global.assert_called_once()
+    written = mock_global.call_args[0][0]
+    assert written["name"] == "Jane"
+    assert written["canvas_base_url"] == "https://canvas.test"
+    assert written["canvas_api_key_command"] == "pass show API/CANVAS_API_KEY"
+
+
+def test_config_init_skips_credentials_already_global(tmp_path):
+    """No credential prompts and no global write when both keys are set."""
+    inputs = "\n".join(_INIT_ANSWERS) + "\n"
+    global_cfg = {
+        "canvas_base_url": "https://canvas.test",
+        "canvas_api_key_command": "pass show API/CANVAS_API_KEY",
+    }
+    with (
+        patch("dauber.cli.config.read_global_config", return_value=global_cfg),
+        patch("dauber.cli.config.read_local_config", return_value={}),
+        patch(
+            "dauber.cli.config.write_local_config",
+            return_value=tmp_path / "dauber" / "config.toml",
+        ),
+        patch("dauber.cli.config.write_global_config") as mock_global,
+    ):
+        result = runner.invoke(
+            app, ["config", "init", "--base", str(tmp_path)], input=inputs
+        )
+    assert result.exit_code == 0, result.output
+    assert "Canvas base URL" not in result.output
+    mock_global.assert_not_called()
+
+
+def test_config_init_blank_credentials_not_written(tmp_path):
+    """Blank credential answers leave the global config untouched."""
+    inputs = "\n".join(_INIT_ANSWERS + ["", ""]) + "\n"
+    with (
+        patch("dauber.cli.config.read_global_config", return_value={}),
+        patch("dauber.cli.config.read_local_config", return_value={}),
+        patch(
+            "dauber.cli.config.write_local_config",
+            return_value=tmp_path / "dauber" / "config.toml",
+        ),
+        patch("dauber.cli.config.write_global_config") as mock_global,
+    ):
+        result = runner.invoke(
+            app, ["config", "init", "--base", str(tmp_path)], input=inputs
+        )
+    assert result.exit_code == 0, result.output
+    mock_global.assert_not_called()

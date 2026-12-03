@@ -8,6 +8,7 @@ import typer
 
 from dauber.core.config_files import (
     GLOBAL_FIELDS,
+    GLOBAL_ONLY_FIELDS,
     LOCAL_FIELDS,
     merge_configs,
     read_global_config,
@@ -65,6 +66,28 @@ def config_init(
 
     path = write_local_config(data, base_path)
     typer.echo(f"Wrote {path}")
+
+    _prompt_missing_credentials(global_cfg)
+
+
+def _prompt_missing_credentials(global_cfg: dict[str, object]) -> None:
+    """Ask for credential keys absent from the global config.
+
+    Credential keys are global-only (see core/credentials.py), so answers
+    go to the global config, never the local one. Blank answers skip.
+    """
+    missing = [k for k in GLOBAL_ONLY_FIELDS if not global_cfg.get(k)]
+    if not missing:
+        return
+    typer.echo("Canvas credentials (saved to the global config; blank to skip):")
+    updates: dict[str, object] = {}
+    for key in missing:
+        raw = typer.prompt(GLOBAL_FIELDS[key], default="", show_default=False)
+        if raw.strip():
+            updates[key] = raw.strip()
+    if updates:
+        path = write_global_config({**global_cfg, **updates})
+        typer.echo(f"Wrote {path}")
 
 
 DEFAULT_GLOBAL = {

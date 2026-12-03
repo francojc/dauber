@@ -501,7 +501,8 @@ Examples:
 ```bash
 dauber config global              # interactive global setup
 dauber config global --defaults   # write starter global config
-dauber config init                # create local ./dauber/config.toml
+dauber config init                # create local ./dauber/config.toml; asks for missing
+                                  # canvas_base_url / canvas_api_key_command (saved globally)
 dauber config show                # show merged config and sources
 ```
 
