@@ -93,5 +93,5 @@ async def courses_enrollments(
     format_output(
         data,
         fmt,
-        headers=["id", "name", "email", "role"],
+        headers=["id", "name", "email", "roles"],
     )

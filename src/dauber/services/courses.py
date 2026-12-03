@@ -99,12 +99,14 @@ async def get_enrollments(
         course_id: Resolved Canvas course ID.
 
     Returns:
-        List of user dicts with id, name, email, role.
+        List of user dicts with id, name, email, role (first enrollment),
+        roles (every enrollment type), is_student, and is_test_student.
+        Includes the Student View test student.
     """
     try:
         users = await client.get_paginated(
             f"/courses/{course_id}/users",
-            params={"include[]": ["enrollments", "email"]},
+            params={"include[]": ["enrollments", "email", "test_student"]},
         )
     except httpx.HTTPStatusError as exc:
         raise CanvasError(
@@ -116,12 +118,19 @@ async def get_enrollments(
     for u in users:
         enrollments = u.get("enrollments", [])
         role = enrollments[0].get("role", "") if enrollments else ""
+        # "type" distinguishes StudentViewEnrollment; "role" does not.
+        roles = [e.get("type") or e.get("role", "") for e in enrollments]
         results.append(
             {
                 "id": u["id"],
                 "name": u.get("name", ""),
                 "email": u.get("email", ""),
                 "role": role,
+                "roles": roles,
+                "is_student": any(
+                    r in ("StudentEnrollment", "StudentViewEnrollment") for r in roles
+                ),
+                "is_test_student": "StudentViewEnrollment" in roles,
             }
         )
     return results

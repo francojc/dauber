@@ -19,7 +19,7 @@ for common mistakes like missing submission types or forgetting to publish.
 Read `dauber/config.toml` to get `canvas_course_id` and
 `course_title`.
 
-**If missing**: Report error and tell user to run `/course:setup` first. Stop.
+**If missing**: Report error and tell user to run the `canvas-course-setup` skill first. Stop.
 
 ## Step 2: Collect Assignment Details
 
@@ -136,7 +136,7 @@ Next steps:
 
 ## Error Handling
 
-- If dauber/config.toml missing: Direct to `/course:setup`
+- If dauber/config.toml missing: Direct to the `canvas-course-setup` skill
 - If assignment creation fails: Report the Canvas API error
 - If invalid date format: Ask user to re-enter in ISO 8601 format
 - If duplicate assignment name: Warn but proceed (Canvas allows duplicates)

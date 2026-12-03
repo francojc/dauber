@@ -654,7 +654,8 @@ Pi skills include their helper scripts and reference files. Start with these two
 | Pi skill | What it does |
 |---|---|
 | `dauber` | Core conventions loaded before any Canvas task: config preflight (`scripts/context.py`), credentials, read vs. write commands, Markdown → HTML, FERPA, preview → approval → confirm write protocol |
-| `canvas-announcements` | Dated Markdown (`_anuncios/YYYY-MM-DD-name.md`) → Pandoc HTML → preview → approved publish, with duplicate checks and a `.canvas-announcements.jsonl` audit log |
+| `canvas-announcements` | Dated Markdown (`_anuncios/YYYY-MM-DD-name.md`) → Pandoc HTML → preview → approved publish (immediate or scheduled with `--post-at`), with duplicate checks and a `.canvas-announcements.jsonl` audit log |
+| `canvas-course-setup` | Pick the Canvas course, write `dauber/config.toml` non-interactively, add `.gitignore` entries for student data, and report `_variables.yaml` links that still point to an old course copy |
 
 The other Pi skills mirror the Claude Code commands below and are being migrated to the same conventions.
 

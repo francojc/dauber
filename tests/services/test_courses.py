@@ -160,3 +160,41 @@ async def test_get_enrollments_http_error(client):
     with pytest.raises(CanvasError) as exc_info:
         await get_enrollments(client, "1")
     assert exc_info.value.status_code == 500
+
+
+async def test_get_enrollments_lists_all_roles(client):
+    """A user enrolled as teacher and student keeps both roles (live: 23788)."""
+    client.get_paginated.return_value = [
+        {
+            "id": 1660,
+            "name": "Instructor",
+            "email": "i@example.com",
+            "enrollments": [
+                {"role": "TeacherEnrollment", "type": "TeacherEnrollment"},
+                {"role": "StudentEnrollment", "type": "StudentEnrollment"},
+            ],
+        },
+    ]
+    [row] = await get_enrollments(client, "1")
+    assert row["role"] == "TeacherEnrollment"
+    assert row["roles"] == ["TeacherEnrollment", "StudentEnrollment"]
+    assert row["is_student"] is True
+    assert row["is_test_student"] is False
+
+
+async def test_get_enrollments_includes_test_student(client):
+    client.get_paginated.return_value = [
+        {
+            "id": 21746,
+            "name": "Test Student",
+            "enrollments": [
+                {"role": "StudentEnrollment", "type": "StudentViewEnrollment"}
+            ],
+        },
+    ]
+    [row] = await get_enrollments(client, "1")
+    params = client.get_paginated.call_args.kwargs["params"]
+    assert "test_student" in params["include[]"]
+    assert row["is_student"] is True
+    assert row["is_test_student"] is True
+    assert row["roles"] == ["StudentViewEnrollment"]

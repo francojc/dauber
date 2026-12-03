@@ -12,6 +12,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - `discussions create|update --delayed-post-at ISO` and `--lock-at ISO`; `update` adds `--clear-delayed-post-at` and `--clear-lock-at`. ISO 8601 and ordering validated.
 - `discussions show` adds `message_html` (raw body). List, show, create, and update output include `delayed_post_at`, `lock_at`, `pinned`, and `html_url`.
 - `config show --format json` prints `{key: {value, source}}`.
+- `courses enrollments` adds `roles` (every enrollment per user), `is_student`, and `is_test_student`, and includes the Student View test student. The table shows `roles`.
 - `canvas_base_url` in the global config, used when `CANVAS_BASE_URL` is unset. `config global` prompts for both keys; `config init` asks for whichever is missing and saves it to the global config.
 
 ### Changed
@@ -20,7 +21,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Credential keys in a local `dauber/config.toml` are ignored with a warning.
 - `dauber` Pi skill: preflight reports credential sources; `_env.sh` is now a fallback.
 - `canvas-announcements` skill: bodies go through `--message-file`; `--post-at` (ISO with offset or `filename@HH:MM`) and `--lock-at` schedule the announcement; the audit log records `post_at`, `lock_at`, `html_url`. Requires dauber 0.1.17.
+- `config init --no-input --set KEY=VALUE`: write local config without prompts (for scripts and agents); rejects unknown and global-only keys.
+- Pi skill `canvas-course-setup` (replaces `course-setup`): course lookup, dry-run plan, guarded apply (`--confirm WRITE`) via `config init --no-input`, `.gitignore` hardening for student data, and a stale-link report for `_variables.yaml`.
 - CI lints `.pi/skills/` and tests skill helper scripts with a stub `dauber` (`tests/skills/`).
+
+### Removed
+
+- Pi skill `course-setup`, replaced by `canvas-course-setup`. Legacy Pi skills now point to it instead of the Claude-only `/course:setup`.
 
 ### Fixed
 

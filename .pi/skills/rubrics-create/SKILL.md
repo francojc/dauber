@@ -12,7 +12,7 @@ and optionally attach it to an assignment.
 
 Read `dauber/config.toml` to get `canvas_course_id`.
 
-**If missing**: Report error and tell user to run `/course:setup` first. Stop.
+**If missing**: Report error and tell user to run the `canvas-course-setup` skill first. Stop.
 
 ## Step 2: Choose Input Path
 
