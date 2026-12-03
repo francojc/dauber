@@ -41,8 +41,8 @@ IDs are stable references for planning. Legacy skills are listed where a new ski
 
 | ID | Skill | Purpose | Port from (spa282 unless noted) | Replaces legacy | Batch | Status |
 |---|---|---|---|---|---|---|
-| S0 | `dauber` | Core conventions, preflight, command map | – | – | 1 | Vetted (read-only), ships v0.1.16 |
-| S1 | `canvas-announcements` | Dated Markdown → HTML → preview → guarded publish; duplicate checks; JSONL audit log | `.pi/skills/canvas-announcements/` | `discuss-announce` (removed) | 1 | Vetted (read-only), ships v0.1.16 |
+| S0 | `dauber` | Core conventions, preflight, command map | – | – | 1 | Released v0.1.16 |
+| S1 | `canvas-announcements` | Dated Markdown → HTML → preview → guarded publish; duplicate checks; JSONL audit log | `.pi/skills/canvas-announcements/` | `discuss-announce` (removed) | 1 | Released v0.1.16 |
 | S3 | `canvas-pages` | Markdown/Quarto → HTML → create or idempotent update by slug → optional module placement | – | `content-publish` | 2 | Planned |
 | S7 | `canvas-gradebook-sync` | External CSV (e.g. Hackett workbook) joined by email → diff → `--apply --confirm APPLY` → audit log | `_evaluaciones/cuaderno/scripts/dry-run.py` | – | 2 | Planned |
 | S8 | `canvas-assignments` | Local instructions + spec (points, group, dates, rubric) → create/update → attach rubric | – | `assignments-create` | 2 | Planned |
@@ -108,9 +108,10 @@ README (Pi install table), CHANGELOG (Unreleased), AGENTS.md (`.pi/skills/` layo
 
 - [x] Live vetting in spa282 (2026-12-03, read-only): `context.py --require pandoc` merged config and listed `_env.sh`; preview of `_anuncios/2026-08-22-bienvenida.md` rendered; `--check-remote` (with `_env.sh` sourced in the same command) flagged the posted announcement id 496007; `--publish` without `--confirm` exited 2 before any Canvas call.
 - [ ] Real publish once a genuine announcement is due (do not post a test announcement to a live course; use sandbox course `4341` if a publish test is needed sooner).
-- [ ] After global install (`dauber commands install --pi --global`), delete `spa282/.pi/skills/canvas-announcements` to avoid a name collision (Pi keeps the first discovered skill).
+
 - [x] Commit – landed as one commit (`3ff52ab`) rather than the planned two; not worth rewriting.
-- [ ] Release as v0.1.16 (decided 2026-12-03: packaging fix + batch 1 only).
+- [x] Released as v0.1.16 on 2026-12-03 (packaging fix + batch 1 only).
+- [x] Global install from PyPI 0.1.16; spa282 local copy removed.
 
 ## Credential command (v0.1.17)
 

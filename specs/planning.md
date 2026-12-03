@@ -1,7 +1,7 @@
 # Development Project Planning
 
 **Project:** dauber
-**Status:** v0.1.15 published to PyPI; v0.1.16 (packaging fix + Pi skills batch 1) release-ready on `feat/pi-skills`
+**Status:** v0.1.16 published to PyPI (2026-12-03); v0.1.17 (credential command + announcement operations) in progress on `feat/credential-command`
 **Last Updated:** 2026-12-03
 
 ## Project Overview
@@ -375,7 +375,7 @@ mutually exclusive with `--assignment`.
 
 A push build does not publish. Preserve the existing v0.1.14 tag; release v0.1.15 from the fixed commit instead of rerunning the failed old release.
 
-### v0.1.16: Skill Packaging Fix + Pi Skills Batch 1 (RELEASE-READY)
+### v0.1.16: Skill Packaging Fix + Pi Skills Batch 1 (COMPLETE – published 2026-12-03)
 
 Spec: `specs/dauber-pi-skills-spec.md`. Branch `feat/pi-skills`, committed as `3ff52ab`. Release mapping decided 2026-12-03: ship the packaging fix with batch 1 now (it repairs a command that has been broken for every PyPI user); everything else moves to v0.1.17+.
 
@@ -387,8 +387,8 @@ Packaging and skills (batch 1):
 - [x] Workflow skill `canvas-announcements` (ported from spa282; config-driven course, duplicate checks, JSONL audit log); legacy `discuss-announce` Pi skill removed
 - [x] Live vetting in spa282 (read-only, 2026-12-03): preflight, preview, `--check-remote` duplicate hit, publish guard before Canvas calls. Publish test deferred to a real announcement or sandbox `4341`
 - [x] Commit (single commit `3ff52ab` instead of the planned two)
-- [ ] Version bump, CHANGELOG release section, wheel smoke test
-- [ ] Push, PR, merge, tag `v0.1.16`, GitHub release (PyPI publish)
+- [x] Version bump, CHANGELOG release section, wheel smoke test
+- [x] PR #10 rebase-merged, tag `v0.1.16`, GitHub release; PyPI publish succeeded
 
 ### v0.1.17: Credential Command + Announcement Operations (PLANNED)
 
@@ -511,7 +511,7 @@ Includes Pi skills batch 3 (S2 `canvas-assess`, S4 `canvas-snapshot`, S5 `canvas
 - [x] Setup requires only `uv pip install -e .` and a Canvas API token
 - [x] Pi users can install skills with `dauber commands install --pi`
       and use them without manual format conversion
-- [ ] `commands install --pi` works from a PyPI install (broken through 0.1.15;
-      fixed on `feat/pi-skills`)
+- [x] `commands install --pi` works from a PyPI install (broken through 0.1.15;
+      fixed in 0.1.16)
 - [ ] Course repos drop project-local Canvas scripts in favour of bundled skills
       (spa282 as reference user)
