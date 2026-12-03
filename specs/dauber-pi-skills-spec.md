@@ -197,11 +197,11 @@ Per-skill notes:
 | `assignments create/update` lack description and assignment-group flags | S8 | v0.1.17 |
 | No file upload, QTI import, New Quizzes | Out of scope for skills | Backlog |
 
-Once `--message-file` lands, switch `announcement.py` to it (write HTML to a temp file).
+Done (2026-12-03): `announcement.py` writes HTML to a temp file and passes `--message-file`; `--post-at WHEN` (ISO with offset or `filename@HH:MM`) and `--lock-at` schedule the post. Verified live in `23788`: a delayed announcement is absent from the student view until its time. Canvas quirks: `posted_at` is set at creation even when delayed (duplicate labels prefer `delayed_post_at`); announcements cannot be drafts.
 
 ## Open decisions
 
 1. **Release mapping (resolved 2026-12-03):** v0.1.16 = packaging fix + batch 1; v0.1.17 = credential command + announcement CLI ops + small CLI fixes + batch 2 and its CLI gaps (revised 2026-12-03: batch 2 folded into v0.1.17; developed on `feat/credential-command`, draft PR); v0.2.0 = batch 3 + legacy removal + Claude adapter decision.
 2. **Claude Code adapters (v0.2.0):** Claude Code now reads Agent Skills from `.claude/skills/<name>/SKILL.md`, the same format. Option A: install the same skill directories to `.claude/skills/` and retire `.claude/commands/`. Option B: keep generating slash commands. A removes the duplicate-source problem outright. `<skill-dir>` path references in skill text work in both.
-3. **Skill-script tests:** add helper scripts to CI (ruff already covers `.pi/skills` when passed explicitly; add pytest with a stub `dauber`)? Recommended before batch 2 grows the script count.
+3. **Skill-script tests (resolved 2026-12-03):** `tests/skills/` runs each helper as a subprocess with stub `dauber`/`pandoc` on PATH (`conftest.py`: `stub_env.respond("<group> <cmd>", json)`, `stub_env.calls()` records argv and `--message-file` content). CI lints `.pi/skills/`. Every batch-2 script ships with a test module.
 4. **Audit log location:** next to the source (current) or a single `dauber/logs/` per course repo?

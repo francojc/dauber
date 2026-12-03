@@ -19,6 +19,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - **Breaking:** no default Canvas host. Without `CANVAS_BASE_URL` or `canvas_base_url`, dauber stops with an error instead of calling `canvas.illinois.edu`.
 - Credential keys in a local `dauber/config.toml` are ignored with a warning.
 - `dauber` Pi skill: preflight reports credential sources; `_env.sh` is now a fallback.
+- `canvas-announcements` skill: bodies go through `--message-file`; `--post-at` (ISO with offset or `filename@HH:MM`) and `--lock-at` schedule the announcement; the audit log records `post_at`, `lock_at`, `html_url`. Requires dauber 0.1.17.
+- CI lints `.pi/skills/` and tests skill helper scripts with a stub `dauber` (`tests/skills/`).
 
 ### Fixed
 
