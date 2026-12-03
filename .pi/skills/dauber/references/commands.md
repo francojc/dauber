@@ -1,6 +1,6 @@
 # dauber command map
 
-Generated against dauber 0.1.17 (unreleased). Verify flags with `dauber <group> <cmd> --help` if something fails.
+Generated against dauber 0.1.17. Verify flags with `dauber <group> <cmd> --help` if something fails.
 
 Global flags go **before** the group: `dauber --format json <group> <cmd> …`. All course-scoped commands accept `--course/-c CODE_OR_ID` and fall back to `canvas_course_id` from config.
 
