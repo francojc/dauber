@@ -31,3 +31,4 @@ credentials.json
 result
 .aider*
 .direnv/
+src/dauber/_bundled/

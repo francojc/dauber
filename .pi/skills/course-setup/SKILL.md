@@ -167,7 +167,7 @@ Available workflows:
   /content:publish  - Publish local content to Canvas
   /assign:create    - Create assignments with guided defaults
   /grade:overview   - Grade distribution analysis
-  /discuss:announce - Draft and post announcements
+  canvas-announcements - Draft and post announcements
   /assess:setup     - Initialize rubric-based assessment grading
 ```
 

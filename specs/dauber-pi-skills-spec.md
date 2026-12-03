@@ -1,0 +1,175 @@
+# Dauber Pi skills
+
+## Purpose
+
+Ship a small, coherent set of Pi Agent Skills that make Canvas work through `dauber` safe and reproducible. Skills encode workflows that need judgment or several coordinated commands. The CLI stays the product API; skills are adapters.
+
+Origin: brainstorm on 2026-12-03 from real course use in `~/Projects/github/francojc/spa282` (SPA 282, Fall 2026, Canvas course `83356`). That repo had already grown project-local scripts and one skill that worked better than the bundled skills. This spec generalizes those patterns.
+
+## Problems found (2026-12-03)
+
+1. **Install broken from PyPI.** `dauber commands install --pi` on 0.1.15 failed with `Source not found: …/python3.14/.pi/skills/assess-setup/SKILL.md`. The wheel only packaged `src/dauber`. `.pi/skills/` and `.claude/commands/` existed only in a source checkout. The Claude path had the same latent bug.
+2. **Bundled Pi skills are stale copies of the Claude commands.** They point to `.claude/assessments/…`, `/course:setup`, and positional course arguments, and lack consistent safety gates.
+3. **Installer copied only `SKILL.md`.** Skills could not bundle helper scripts or references.
+4. **No shared conventions.** Each skill restated (or omitted) config, credential, and write-safety rules.
+
+## Design decisions
+
+| Decision | Choice |
+|---|---|
+| Home | dauber repo, `.pi/skills/`; installed with `dauber commands install --pi [--global]` |
+| Granularity | Hybrid: one core skill (`dauber`) plus focused workflow skills that reference it |
+| Language | Skill text in English; student-facing output in `feedback_language` from config |
+| Safety | Every Canvas write follows preview → explicit user approval → guarded execute (`--confirm …`) → report + audit log |
+| Reproducibility | Write workflows ship a helper script with dry-run as the default. Versioned source files drive Canvas content. |
+| Course specifics | Stay in each course repo (`AGENTS.md`, READMEs, local `.pi/`). Global skills read `dauber/config.toml`; no hard-coded course codes. |
+| Naming | `dauber` for core; `canvas-<workflow>` for workflow skills |
+
+## Shared conventions (implemented in the `dauber` core skill)
+
+- **Preflight:** `scripts/context.py` merges local `./dauber/config.toml` (found by walking up) over the global config. It reports credential *presence* only, `_env.sh` helpers found in the project, and missing tools (`--require pandoc`). It never calls Canvas. Exit 1 on hard problems.
+- **Credentials:** env only (`CANVAS_API_KEY`, `CANVAS_BASE_URL`). Each agent bash call is a fresh shell, so `source _env.sh` must run in the same command as `dauber`. Never print the token, and never go looking in `pass`/keychains unprompted. An unset `CANVAS_BASE_URL` blocks writes (it would silently hit the default host).
+- **Reads:** `dauber --format json …` saved to a file, then parsed. No `dauber … | python3`: tirith blocks pipe-to-interpreter, and files are reproducible.
+- **Content:** Canvas bodies are HTML. Convert Markdown with `pandoc --from=gfm --to=html5 --wrap=none`. No Pandoc → stop. Never send raw Markdown.
+- **Dates:** ISO 8601 with offset; echo local time in previews.
+- **FERPA:** `--anonymize` by default. Keep student data out of git (check `.gitignore`). No student work to external services.
+- **Command map:** `references/commands.md` classifies every command as R / W / W! (destructive or student-visible) / L (local).
+
+## Skill catalog and roadmap
+
+IDs are stable references for planning. Legacy skills are listed where a new skill replaces them.
+
+| ID | Skill | Purpose | Port from (spa282 unless noted) | Replaces legacy | Batch | Status |
+|---|---|---|---|---|---|---|
+| S0 | `dauber` | Core conventions, preflight, command map | – | – | 1 | Implemented, pending live vetting |
+| S1 | `canvas-announcements` | Dated Markdown → HTML → preview → guarded publish; duplicate checks; JSONL audit log | `.pi/skills/canvas-announcements/` | `discuss-announce` (removed) | 1 | Implemented, pending live vetting |
+| S3 | `canvas-pages` | Markdown/Quarto → HTML → create or idempotent update by slug → optional module placement | – | `content-publish` | 2 | Planned |
+| S7 | `canvas-gradebook-sync` | External CSV (e.g. Hackett workbook) joined by email → diff → `--apply --confirm APPLY` → audit log | `_evaluaciones/cuaderno/scripts/dry-run.py` | – | 2 | Planned |
+| S8 | `canvas-assignments` | Local instructions + spec (points, group, dates, rubric) → create/update → attach rubric | – | `assignments-create` | 2 | Planned |
+| S10 | `canvas-course-setup` | New term: `config init`, course pick, `_variables.yaml` Canvas links, `_env.sh`, `.gitignore` | – | `course-setup` | 2 | Planned |
+| S2 | `canvas-assess` | Live context snapshot → `assess setup --anonymize` → AI pass → sanitize comments → instructor review → `submit` dry-run → `--confirm` | `scripts/canvas/{build-portafolio-context,apply-assess,sanitize-comments}.py`, `_evaluaciones/exámenes/examen_1/evaluacion-portafolio/README.md` | `assess-setup`, `assess-ai-pass`, `assess-refine`, `assess-submit` | 3 | Planned |
+| S4 | `canvas-snapshot` | Read-only pull of modules/assignments/pages/dates to `_data/canvas/*.json`; audit vs. local links (stale URLs, unpublished, missing dates/rubrics) | – | `course-overview`, `grading-overview` (partial) | 3 | Planned |
+| S5 | `canvas-dates` | Bulk due-date manifest → review → guarded apply | `scripts/canvas/{canvas-date-dry-run,apply-canvas-due-dates}.py` | – | 3 | Planned |
+| S6 | `canvas-rubrics` | Rubric CSV → validate → `rubrics import` → `attach` | `_evaluaciones/exámenes/rúbricas/*.csv` | `rubrics-create` | 3 | Planned |
+| S9 | `canvas-quiz-reports` | `quizzes reports download` → item analysis / reflection summaries | `_evaluaciones/exámenes/encuesta/` | – | 3 | Planned |
+
+Batch order (decided 2026-12-03): vet batch 1 before starting batch 2; batch 3 last. S2 carries the most risk (student grades) and is deliberately last.
+
+When a new skill replaces a legacy one, delete the legacy Pi skill in the same change (as with `discuss-announce`). Claude commands are untouched until the v0.2.0 adapter decision.
+
+## Batch 1 – implemented (branch `feat/pi-skills`, uncommitted as of 2026-12-03)
+
+### Packaging fix
+
+- `pyproject.toml`: `[tool.hatch.build.targets.wheel.force-include]` maps `.pi/skills` → `dauber/_bundled/pi-skills` and `.claude/commands` → `dauber/_bundled/claude-commands`. The sdist `include` list covers both trees.
+- `src/dauber/cli/commands.py`:
+  - `_resolve_source()` prefers `_bundled/` (wheel) and falls back to the repo tree (source/editable).
+  - `_pi_skill_names()` discovers every directory with a `SKILL.md`; the hard-coded `_PI_SKILL_NAMES` list is gone.
+  - Pi installs copy whole skill directories (`shutil.copytree`, ignoring `__pycache__`/`*.pyc`). `--overwrite` replaces the directory.
+  - Output line changed from `Installed NAME/SKILL.md` to `Installed NAME/`.
+  - A missing source exits 1 with `No Pi skills found in …`.
+- `.gitignore`: `src/dauber/_bundled/`.
+- Tests (`tests/cli/test_commands.py`): existing Pi tests adapted; added whole-directory copy, bundled-source preference, and missing-source tests. Full suite: 366 passed, 4 deselected. ruff clean.
+- Verified: `uv build --wheel` → `uvx --isolated --from <wheel> dauber commands install --pi` installs all skills including `scripts/` and `references/`.
+
+### S0 `dauber`
+
+```text
+.pi/skills/dauber/
+├── SKILL.md               # sections 1–8: preflight, credentials, reads, write protocol, content, language, FERPA, project context
+├── scripts/context.py     # read-only preflight; --json, --base, --require TOOL
+└── references/commands.md # full command map with R/W/W!/L classification (dauber 0.1.15)
+```
+
+### S1 `canvas-announcements`
+
+```text
+.pi/skills/canvas-announcements/
+├── SKILL.md
+└── scripts/announcement.py
+```
+
+Helper behaviour:
+
+- Source: `<dir>/YYYY-MM-DD-slug.md`; the first ATX heading becomes the title and is removed from the body.
+- Course: `--course`, else `canvas_course_id` from merged config.
+- Preview by default; no Canvas calls. `--html-out FILE` writes the HTML.
+- `--check-remote` runs a read-only `discussions list --announcements` and flags same-title announcements.
+- Warnings: local images, past-dated source, prior publish of this file (from the log, with same/different content hash).
+- `--publish` requires `--confirm PUBLISH`, checked **before** any Canvas call. It stops on a local or remote duplicate unless `--allow-duplicate` is passed. `--pinned` is optional.
+- Success appends `{published_at, source, course, title, sha, id, published}` to `<dir>/.canvas-announcements.jsonl`.
+- Verified with a stub `dauber` on PATH: guard ordering, duplicate block, log write. **Not yet run against live Canvas.**
+
+### Docs updated
+
+README (Pi install table), CHANGELOG (Unreleased), AGENTS.md (`.pi/skills/` layout note), and the legacy `course-setup` skill's reference to `/discuss:announce`.
+
+## Batch 1 – remaining before merge
+
+- [ ] Live vetting in spa282: `context.py`; preview; `--check-remote` with credentials loaded via `_env.sh`.
+- [ ] Real publish once a genuine announcement is due (do not post a test announcement to a live course; use sandbox course `4341` if a publish test is needed sooner).
+- [ ] After global install (`dauber commands install --pi --global`), delete `spa282/.pi/skills/canvas-announcements` to avoid a name collision (Pi keeps the first discovered skill).
+- [ ] Commit in two commits:
+  - `fix(commands): bundle agent skills in wheel so install works`
+  - `feat(skills): add dauber core and canvas-announcements Pi skills`
+- [ ] Release as part of v0.1.16.
+
+## Batch 2 – plan
+
+Common acceptance criteria for every workflow skill:
+
+- Frontmatter `name` matches the directory; the description states what and when; it declares the `dauber` skill as a prerequisite.
+- Helper script under `scripts/`: dry-run default, write only with `--confirm TOKEN`, guard checked before any Canvas call, reads dauber output via temp files (pattern: `announcement.py::dauber_json`), JSONL or CSV audit log next to the source.
+- Course from config; no hard-coded IDs.
+- Tested with a stub `dauber` on PATH (see the batch 1 test approach); live read test in a course repo; write test in sandbox `4341`.
+- Legacy Pi skill removed, README table updated, CHANGELOG entry.
+
+Per-skill notes:
+
+- **S3 `canvas-pages`:**
+  - Idempotency key = page slug. Store the source → slug mapping in a log, `.canvas-pages.jsonl`.
+  - Update an existing page rather than creating a duplicate.
+  - Preview shows a text diff against the current Canvas body: `pages show` returns HTML, but verify whether it is stripped.
+  - Module placement via `modules items create` (W).
+  - Quarto: render to HTML fragment or use Pandoc on `.qmd`? Decide on first use.
+- **S7 `canvas-gradebook-sync`:**
+  - Generalize `dry-run.py`: column-mapping config (CSV column ↔ Canvas assignment), join key (email), and a scoring rule (complete/incomplete vs. raw points).
+  - Diff table, then apply.
+  - Needs roster emails → PII. Keep inputs and logs gitignored.
+  - Writes use `grading submit` (W!).
+- **S8 `canvas-assignments`:**
+  - Spec format (YAML front matter on the instructions Markdown?) → `assignments create|update` + `rubrics attach`.
+  - Description HTML via Pandoc.
+  - Gap: no CLI flag for assignment group or description (see CLI gaps).
+- **S10 `canvas-course-setup`:**
+  - `config init` is interactive. The skill should either run it with the user, or write `dauber/config.toml` from answers gathered in chat (preferred for agents).
+  - Generate the `_env.sh` template (pass paths as placeholders; never read secrets).
+  - `.gitignore` entries for submissions, assessments, rosters.
+
+## Batch 3 – notes
+
+- **S2:** Pre-assessment stays draft: `--reviewed`, never `--approved` by the agent. Instructor approves. Sanitize student-visible comments; instructor-only notes go to a separate file. Criterion order comes from the dossier, not assumptions.
+- **S4:** Read-only. Natural dependency for S3, S5, S8 (ID lookups, current state). Consider making it batch 2 if lookups become repetitive.
+- **S5:** Manifest CSV with current/proposed columns; refuse when the current Canvas value drifted since the manifest was built (pattern in `apply-canvas-due-dates.py`).
+
+## CLI gaps surfaced (candidate issues)
+
+| Gap | Impact on skills | Suggested release |
+|---|---|---|
+| `discussions create/update` take `--message` on argv only | Long HTML bodies pass through argv; fine so far but fragile | v0.1.16 (`--message-file`, already planned) |
+| No delayed-post/lock for announcements | Filename date cannot schedule; skill posts immediately | v0.1.16 (already planned) |
+| `config show` ignores `--format json` | Skills use `context.py` instead | v0.1.16 or v0.1.17 |
+| Missing `CANVAS_API_KEY` raises a traceback, not a clean error | Noisy agent output | v0.1.16 |
+| `discussions show` strips HTML from `message` | Cannot diff a posted announcement against its source | v0.1.16 (`--raw` or include `message_html`) |
+| `pages create/update` lack `--body-file`; unclear whether `pages show` strips HTML | S3 diff/update | v0.1.17 |
+| `assignments create/update` lack description and assignment-group flags | S8 | v0.1.17 |
+| No file upload, QTI import, New Quizzes | Out of scope for skills | Backlog |
+
+Once `--message-file` lands, switch `announcement.py` to it (write HTML to a temp file).
+
+## Open decisions
+
+1. **Release mapping:** proposed v0.1.16 = packaging fix + batch 1 + announcement CLI ops; v0.1.17 = batch 2 + its CLI gaps; v0.2.0 = batch 3 + legacy removal + Claude adapter decision.
+2. **Claude Code adapters (v0.2.0):** Claude Code now reads Agent Skills from `.claude/skills/<name>/SKILL.md`, the same format. Option A: install the same skill directories to `.claude/skills/` and retire `.claude/commands/`. Option B: keep generating slash commands. A removes the duplicate-source problem outright. `<skill-dir>` path references in skill text work in both.
+3. **Skill-script tests:** add helper scripts to CI (ruff already covers `.pi/skills` when passed explicitly; add pytest with a stub `dauber`)? Recommended before batch 2 grows the script count.
+4. **Audit log location:** next to the source (current) or a single `dauber/logs/` per course repo?

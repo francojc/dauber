@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- Pi skill `dauber`: shared conventions for Canvas work (config/credential preflight via `scripts/context.py`, read/write command map, JSON-to-file handling, Markdown-to-HTML, FERPA, preview → approval → confirm write protocol).
+- Pi skill `canvas-announcements`: dated Markdown announcements → Pandoc HTML → preview → guarded publish (`--confirm PUBLISH`), with local and remote duplicate detection and a JSONL audit log. Course defaults come from `dauber/config.toml`.
+
+### Changed
+
+- `commands install --pi` copies whole skill directories (scripts, references) and discovers skills from the source tree instead of a hard-coded list.
+
+### Removed
+
+- Pi skill `discuss-announce`, replaced by `canvas-announcements`. The Claude Code `/discuss:announce` command is unchanged.
+
+### Fixed
+
+- `commands install` failed on wheel installs (`Source not found: …/.pi/skills/assess-setup/SKILL.md`) because agent files were not packaged. The wheel now bundles them under `dauber/_bundled/`.
+
 ## [0.1.15] - 2026-09-18
 
 Includes assignment availability windows and Classic Quiz report exports from v0.1.14, whose GitHub release failed CI and did not publish to PyPI.

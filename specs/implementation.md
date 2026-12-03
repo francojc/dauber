@@ -1,8 +1,8 @@
 # Development Implementation Details
 
 **Project:** dauber
-**Status:** v0.1.14 tagged, not published to PyPI; v0.1.15 release preparation
-**Last Updated:** 2026-09-15
+**Status:** v0.1.15 published to PyPI; v0.1.16 in progress (Pi skills batch 1 on `feat/pi-skills`)
+**Last Updated:** 2026-12-03
 
 ## Architecture
 
@@ -61,8 +61,15 @@ dauber/
 │   ├── discuss/          # announce
 │   ├── grading/          # overview
 │   └── rubrics/          # create
-├── .pi/skills/           # Pi Agent Skills format (v0.1.7)
-│   ├── assess-setup/SKILL.md
+├── .pi/skills/           # Pi Agent Skills (canonical; bundled into wheel at dauber/_bundled/pi-skills)
+│   ├── dauber/           # core conventions (v0.1.16)
+│   │   ├── SKILL.md
+│   │   ├── scripts/context.py      # read-only config/credential/tool preflight
+│   │   └── references/commands.md  # command map, R/W/W!/L classification
+│   ├── canvas-announcements/       # (v0.1.16) replaces discuss-announce
+│   │   ├── SKILL.md
+│   │   └── scripts/announcement.py # preview / guarded publish / JSONL audit log
+│   ├── assess-setup/SKILL.md       # legacy (pre-v0.1.16); replaced in batches 2–3
 │   ├── assess-ai-pass/SKILL.md
 │   ├── assess-refine/SKILL.md
 │   ├── assess-submit/SKILL.md
@@ -70,7 +77,6 @@ dauber/
 │   ├── content-publish/SKILL.md
 │   ├── course-overview/SKILL.md
 │   ├── course-setup/SKILL.md
-│   ├── discuss-announce/SKILL.md
 │   ├── grading-overview/SKILL.md
 │   └── rubrics-create/SKILL.md
 ├── tests/
@@ -298,11 +304,17 @@ dauber/
     - **Dependencies:** pathlib, shutil
     - **Notes:** `_install_claude_commands()` handles the existing Claude
       path (refactored from inline logic for symmetry). `_install_pi_skills()`
-      copies `.pi/skills/{name}/SKILL.md` from the repo root to either
-      `./.pi/skills/` (default) or `~/.pi/agent/skills/` (`--global`).
-      `_PI_SKILL_NAMES` lists the 11 skill directory names. Validation
-      guards: `--pi` and `--local` are mutually exclusive; `--global`
-      requires `--pi`.
+      installs to either `./.pi/skills/` (default) or `~/.pi/agent/skills/`
+      (`--global`). Validation guards: `--pi` and `--local` are mutually
+      exclusive; `--global` requires `--pi`.
+    - **v0.1.16 changes:** `_resolve_source()` reads from
+      `dauber/_bundled/{pi-skills,claude-commands}` (wheel, via hatch
+      `force-include`) and falls back to the repo tree (source/editable).
+      `_pi_skill_names()` discovers directories containing `SKILL.md`
+      (hard-coded `_PI_SKILL_NAMES` removed). Pi skills are copied as whole
+      directories (`copytree`, ignoring `__pycache__`/`*.pyc`); `--overwrite`
+      replaces the directory. Before this, PyPI installs failed with
+      `Source not found: …/.pi/skills/assess-setup/SKILL.md`.
 
 25. **`.pi/skills/` (static files, v0.1.7)**
     - **Purpose:** Pre-converted Pi Agent Skills versions of all 11
@@ -509,7 +521,25 @@ Assignment validation tests strip ANSI styling before message assertions. JSON o
 
 The v0.1.14 release run failed tests and did not publish. The fixed push run passed but skipped publishing by design: `.github/workflows/ci.yml` gates publishing on a GitHub `release` event. Publish a new v0.1.15 release from the validated commit; preserve the existing v0.1.14 tag.
 
-### v0.1.16: Announcement Operations
+### v0.1.16: Skill Packaging Fix + Pi Skills Batch 1 + Announcement Operations
+
+Full design in `specs/dauber-pi-skills-spec.md`.
+
+- Wheel bundles agent files: `[tool.hatch.build.targets.wheel.force-include]`
+  maps `.pi/skills` → `dauber/_bundled/pi-skills` and `.claude/commands` →
+  `dauber/_bundled/claude-commands`; sdist `include` lists both trees;
+  `src/dauber/_bundled/` is gitignored.
+- Skills architecture: one core skill (`dauber`) holds shared rules
+  (preflight, credentials, JSON-to-file reads, write protocol, Pandoc HTML,
+  FERPA); workflow skills (`canvas-*`) reference it and ship helper scripts.
+- Helper-script contract: dry-run default; `--confirm TOKEN` checked before
+  any Canvas call; dauber JSON captured via temp file (no pipe-to-interpreter);
+  audit log next to the source; course from merged `dauber/config.toml`.
+- Skill-script verification: stub `dauber` executable on `PATH` records calls
+  and returns canned JSON; live reads in a course repo; live writes only in
+  sandbox `4341`.
+
+Announcement CLI operations:
 
 - Keep announcements in `discussions` service and CLI: Canvas represents them
   as discussion topics. Do not add separate announcement service prematurely.
@@ -517,12 +547,20 @@ The v0.1.14 release run failed tests and did not publish. The fixed push run pas
 - Add `--message-file`; CLI reads UTF-8 content before passing message to
   service, avoiding shell quoting failure for long announcement bodies.
 - Expand output projections with scheduling, lock, pin, and URL metadata.
-- Update announcement workflow skill only after CLI interface is complete.
+- Update `canvas-announcements` helper (`announcement.py`) to `--message-file`
+  once the CLI supports it.
+
+### v0.1.17: Pi Skills Batch 2
+
+- `canvas-pages`, `canvas-gradebook-sync`, `canvas-assignments`,
+  `canvas-course-setup`; see spec for per-skill notes and acceptance criteria.
+- Each removes the legacy Pi skill it replaces in the same change.
 
 ### v0.2.0: Agent Skill Reset
 
-- Define canonical skill content and generate Claude/Pi adapters during build
-  or installation.
+- `.pi/skills/` is the canonical source (decided 2026-12-03). Open: install the
+  same directories to `.claude/skills/` for Claude Code, or keep generating
+  `.claude/commands/` slash commands.
 - Retain multi-step workflows requiring judgment or coordination; remove thin
   wrappers around one or two CLI calls.
 - Add a CI test that discovers embedded `dauber` commands and verifies their
@@ -610,3 +648,9 @@ The v0.1.14 release run failed tests and did not publish. The fixed push run pas
 | 2026-09-16 | Poll both the report object (for `file`) and `progress_url` (for `workflow_state`/`message`) | Verified: report objects carry no `workflow_state`, so failure and its Canvas message are only visible on the progress endpoint. Polling the report alone would spin until timeout on a failed job. | Poll report only (no failure diagnosis); poll progress only (no attachment URL, needs a second fetch) |
 | 2026-09-16 | Derive output filename from the stripped quiz title; use `file.display_name` only as fallback | Verified: `file.filename` is generic and `display_name` preserves `:` plus stray trailing whitespace from quiz titles (`"Capítulo 8: Autoevaluación "`), which breaks the expected stable filenames. | Use `display_name` verbatim (colons and double spaces in output names); use `file.filename` (all exports collide on one name) |
 | 2026-09-16 | `--regenerate` implemented as another POST, no client-side report dedupe | Verified: Canvas quiz-report POST is get-or-create — it returns the existing report id for a type/version pair and restarts generation. | Maintain a local report cache/table (state that Canvas already owns and can drift) |
+| 2026-12-03 | Bundle `.pi/skills` and `.claude/commands` into the wheel via hatch `force-include` under `dauber/_bundled/` | `commands install` resolved paths relative to the repo root, which does not exist in a PyPI install; both install paths were broken outside source checkouts. Keep the repo dirs canonical so Pi/Claude still discover them when working on dauber itself. | Move skills into `src/dauber/` (hides them from harness discovery in the repo); download from GitHub at install time (network dependency, version skew) |
+| 2026-12-03 | Pi skills installed as whole directories, discovered by `SKILL.md` presence | Workflow skills need bundled scripts and references; a hard-coded name list already drifted once. | Keep the `_PI_SKILL_NAMES` list (drift); copy only `SKILL.md` (no helper scripts) |
+| 2026-12-03 | Hybrid skill layout: core `dauber` skill plus focused `canvas-*` workflow skills | Shared safety and config rules live in one place; workflow skills stay short and trigger reliably by name. | One monolithic skill with reference files (weaker routing); fully independent skills (duplicated rules drift) |
+| 2026-12-03 | Workflow writes go through helper scripts with `--confirm TOKEN` checked before any Canvas call, plus audit logs | Makes runs reproducible and makes the approval gate mechanical; derived from spa282 scripts that worked in practice. The token is a guard, not authorization; user approval stays in conversation. | Agent calls dauber write commands directly (no audit trail, easy to skip preview); interactive TTY prompts (do not work in agent shells) |
+| 2026-12-03 | Skill instructions in English; student-facing output in config `feedback_language` | Skills are shared across courses and languages; output must match each course. | Per-language skill copies (duplication) |
+| 2026-12-03 | Port spa282 `canvas-announcements` and remove legacy `discuss-announce` Pi skill | Ported skill has preview/approval/duplicate safeguards and real-use validation; two announcement skills would compete for routing. Claude command left untouched until v0.2.0. | Repair `discuss-announce` in place (weaker design, stale paths) |

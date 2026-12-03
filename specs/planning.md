@@ -1,8 +1,8 @@
 # Development Project Planning
 
 **Project:** dauber
-**Status:** v0.1.14 tagged, not published to PyPI; v0.1.15 release preparation
-**Last Updated:** 2026-09-15
+**Status:** v0.1.15 published to PyPI; v0.1.16 in progress (Pi skills batch 1 on `feat/pi-skills`)
+**Last Updated:** 2026-12-03
 
 ## Project Overview
 
@@ -365,17 +365,31 @@ Resolved decisions (see implementation.md decision log): `--force` overwrites
 the output file, `--regenerate` re-POSTs; positional `QUIZ_ID` is optional and
 mutually exclusive with `--assignment`.
 
-### v0.1.15: CI Fixes + PyPI Release Recovery (PREPARING)
+### v0.1.15: CI Fixes + PyPI Release Recovery (COMPLETE)
 
 - [x] Fix ANSI-sensitive assignment validation assertions
 - [x] Keep JSON output free of Rich styling, with forced-color regression coverage
 - [x] Bump package and runtime versions to 0.1.15
-- [ ] Tag the validated commit and publish a GitHub release to trigger PyPI publishing
-- [ ] Confirm trusted-publisher upload succeeds; includes v0.1.14 features
+- [x] Tag the validated commit and publish a GitHub release to trigger PyPI publishing (2026-09-18)
+- [x] Confirm trusted-publisher upload succeeds; includes v0.1.14 features (0.1.15 on PyPI)
 
 A push build does not publish. Preserve the existing v0.1.14 tag; release v0.1.15 from the fixed commit instead of rerunning the failed old release.
 
-### v0.1.16: Announcement Operations (PLANNED)
+### v0.1.16: Skill Packaging Fix + Pi Skills Batch 1 + Announcement Operations (IN PROGRESS)
+
+Spec: `specs/dauber-pi-skills-spec.md`. Branch `feat/pi-skills` (uncommitted as of 2026-12-03).
+
+Packaging and skills (batch 1):
+
+- [x] Bundle `.pi/skills` and `.claude/commands` into the wheel (`dauber/_bundled/`) so `commands install` works from PyPI installs
+- [x] Pi install discovers skill directories and copies them whole (scripts, references)
+- [x] Core skill `dauber` (conventions, `scripts/context.py` preflight, `references/commands.md`)
+- [x] Workflow skill `canvas-announcements` (ported from spa282; config-driven course, duplicate checks, JSONL audit log); legacy `discuss-announce` Pi skill removed
+- [ ] Live vetting in a course repo (preview, `--check-remote`); publish test only in sandbox `4341` or with a real announcement
+- [ ] Commit (two commits; see spec) and merge
+
+Announcement CLI operations:
+
 
 - [ ] Extend discussion-topic create/update with announcement scheduling
       (`--delayed-post-at`) and locking (`--lock-at`), subject to Canvas API
@@ -384,11 +398,28 @@ A push build does not publish. Preserve the existing v0.1.14 tag; release v0.1.1
 - [ ] Return and display `delayed_post_at`, `lock_at`, `pinned`, and `html_url`
 - [ ] Add useful announcement-list filters after migration use confirms need
       (`--published/--unpublished`, `--search`)
-- [ ] Repair `discuss-announce` workflow skill: use `--course`, preserve failed
-      drafts locally, and support scheduled versus immediate publication
+- [ ] Update `canvas-announcements` helper to use `--message-file` and, if
+      supported, scheduled publication (replaces the planned `discuss-announce` repair)
+- [ ] Clean error (not traceback) when `CANVAS_API_KEY` is missing
+- [ ] `discussions show`: expose unstripped HTML (`message_html` or `--raw`)
+- [ ] `config show` honours `--format json`
 - [ ] Add mocked service/CLI tests and opt-in Canvas-sandbox mutation tests
 
+### v0.1.17: Pi Skills Batch 2 (PLANNED)
+
+Spec: `specs/dauber-pi-skills-spec.md` (S3, S7, S8, S10). Each replaces its legacy Pi skill.
+
+- [ ] `canvas-pages` (S3): Markdown/Quarto → HTML → idempotent create/update by slug → optional module placement; replaces `content-publish`
+- [ ] `canvas-gradebook-sync` (S7): external CSV → email join → diff → guarded apply → audit log
+- [ ] `canvas-assignments` (S8): instructions + spec → create/update → rubric attach; replaces `assignments-create`
+- [ ] `canvas-course-setup` (S10): config, `_env.sh` template, `.gitignore`, Canvas links; replaces `course-setup`
+- [ ] CLI gaps: `pages --body-file`; assignment description and group flags
+- [ ] CI tests for skill helper scripts (stub `dauber` on PATH)
+
 ### v0.2.0: Agent Skill Reset (PLANNED)
+
+Includes Pi skills batch 3 (S2 `canvas-assess`, S4 `canvas-snapshot`, S5 `canvas-dates`, S6 `canvas-rubrics`, S9 `canvas-quiz-reports`) and removal of all remaining legacy skills.
+
 
 - [ ] Audit bundled skills; retain assessment workflow and only repeatedly used
       orchestration skills
@@ -396,7 +427,8 @@ A push build does not publish. Preserve the existing v0.1.14 tag; release v0.1.1
 - [ ] Make CLI complete, safe, file-friendly, and scriptable; treat skills as
       optional harness adapters rather than primary product API
 - [ ] Replace independently maintained Claude/Pi copies with one canonical
-      source and generated target format
+      source: `.pi/skills/` is now canonical; decide whether Claude installs the
+      same directories to `.claude/skills/` or keeps generated slash commands
 - [ ] Add CI smoke tests for every embedded `dauber` command invocation
 - [ ] Repair all positional-course invocations to use `--course`
 
@@ -439,6 +471,10 @@ A push build does not publish. Preserve the existing v0.1.14 tag; release v0.1.1
   can ship without it.
 - Agent-skill duplication can drift from CLI interfaces. Mitigation: canonical
   source, generated harness adapters, and CI command-invocation smoke tests.
+- Agent-driven Canvas writes (announcements, grades) are student-visible and
+  not reversible in practice. Mitigation: every skill write goes through
+  preview → explicit approval → guarded `--confirm` helper → audit log;
+  helpers check guards before any Canvas call.
 - Canvas quiz reports generate asynchronously (~26s observed) and their
   attachments expire. Mitigation: poll report + progress with backoff, reuse
   only completed reports, and regenerate automatically when the attachment
@@ -465,3 +501,7 @@ A push build does not publish. Preserve the existing v0.1.14 tag; release v0.1.1
 - [x] Setup requires only `uv pip install -e .` and a Canvas API token
 - [x] Pi users can install skills with `dauber commands install --pi`
       and use them without manual format conversion
+- [ ] `commands install --pi` works from a PyPI install (broken through 0.1.15;
+      fixed on `feat/pi-skills`)
+- [ ] Course repos drop project-local Canvas scripts in favour of bundled skills
+      (spa282 as reference user)

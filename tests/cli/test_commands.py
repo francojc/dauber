@@ -120,13 +120,12 @@ def test_commands_install_pi_local(tmp_path):
 
     with (
         patch("dauber.cli.commands._get_repo_root", return_value=repo),
-        patch("dauber.cli.commands._PI_SKILL_NAMES", ["assess-setup"]),
         patch("pathlib.Path.cwd", return_value=project),
     ):
         result = runner.invoke(app, ["commands", "install", "--pi"])
 
     assert result.exit_code == 0
-    assert "Installed assess-setup/SKILL.md" in result.output
+    assert "Installed assess-setup/" in result.output
     dst = project / ".pi" / "skills" / "assess-setup" / "SKILL.md"
     assert dst.is_file()
     assert "assess-setup" in dst.read_text()
@@ -139,13 +138,12 @@ def test_commands_install_pi_global(tmp_path):
 
     with (
         patch("dauber.cli.commands._get_repo_root", return_value=repo),
-        patch("dauber.cli.commands._PI_SKILL_NAMES", ["assess-setup"]),
         patch("pathlib.Path.home", return_value=home),
     ):
         result = runner.invoke(app, ["commands", "install", "--pi", "--global"])
 
     assert result.exit_code == 0
-    assert "Installed assess-setup/SKILL.md" in result.output
+    assert "Installed assess-setup/" in result.output
     dst = home / ".pi" / "agent" / "skills" / "assess-setup" / "SKILL.md"
     assert dst.is_file()
 
@@ -160,7 +158,6 @@ def test_commands_install_pi_skip_existing(tmp_path):
 
     with (
         patch("dauber.cli.commands._get_repo_root", return_value=repo),
-        patch("dauber.cli.commands._PI_SKILL_NAMES", ["assess-setup"]),
         patch("pathlib.Path.cwd", return_value=project),
     ):
         result = runner.invoke(app, ["commands", "install", "--pi"])
@@ -180,13 +177,12 @@ def test_commands_install_pi_overwrite(tmp_path):
 
     with (
         patch("dauber.cli.commands._get_repo_root", return_value=repo),
-        patch("dauber.cli.commands._PI_SKILL_NAMES", ["assess-setup"]),
         patch("pathlib.Path.cwd", return_value=project),
     ):
         result = runner.invoke(app, ["commands", "install", "--pi", "--overwrite"])
 
     assert result.exit_code == 0
-    assert "Installed assess-setup/SKILL.md" in result.output
+    assert "Installed assess-setup/" in result.output
     assert (existing / "SKILL.md").read_text() != "# old"
 
 
@@ -202,3 +198,57 @@ def test_commands_install_global_without_pi(tmp_path):
     result = runner.invoke(app, ["commands", "install", "--global"])
     assert result.exit_code == 1
     assert "--global is only valid with --pi" in result.output
+
+
+def test_commands_install_pi_copies_whole_skill_dir(tmp_path):
+    """Pi skills: supporting files (scripts/, references/) are copied too."""
+    repo = _setup_pi_source(tmp_path)
+    scripts = repo / ".pi" / "skills" / "assess-setup" / "scripts"
+    scripts.mkdir()
+    (scripts / "helper.py").write_text("print('hi')")
+    (scripts / "__pycache__").mkdir()
+    project = tmp_path / "project"
+    project.mkdir()
+
+    with (
+        patch("dauber.cli.commands._get_repo_root", return_value=repo),
+        patch("pathlib.Path.cwd", return_value=project),
+    ):
+        result = runner.invoke(app, ["commands", "install", "--pi"])
+
+    assert result.exit_code == 0
+    dst = project / ".pi" / "skills" / "assess-setup"
+    assert (dst / "scripts" / "helper.py").is_file()
+    assert not (dst / "scripts" / "__pycache__").exists()
+
+
+def test_commands_install_pi_prefers_bundled(tmp_path):
+    """Wheel installs read skills from dauber/_bundled/pi-skills."""
+    bundled = tmp_path / "_bundled"
+    skill = bundled / "pi-skills" / "dauber"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("---\nname: dauber\n---\n# core")
+    project = tmp_path / "project"
+    project.mkdir()
+
+    with (
+        patch("dauber.cli.commands._BUNDLED_DIR", bundled),
+        patch("dauber.cli.commands._get_repo_root", return_value=tmp_path / "none"),
+        patch("pathlib.Path.cwd", return_value=project),
+    ):
+        result = runner.invoke(app, ["commands", "install", "--pi"])
+
+    assert result.exit_code == 0
+    assert (project / ".pi" / "skills" / "dauber" / "SKILL.md").is_file()
+
+
+def test_commands_install_pi_no_source(tmp_path):
+    """Missing skill source exits non-zero with a clear message."""
+    with (
+        patch("dauber.cli.commands._BUNDLED_DIR", tmp_path / "nope"),
+        patch("dauber.cli.commands._get_repo_root", return_value=tmp_path / "none"),
+    ):
+        result = runner.invoke(app, ["commands", "install", "--pi"])
+
+    assert result.exit_code == 1
+    assert "No Pi skills found" in result.output
