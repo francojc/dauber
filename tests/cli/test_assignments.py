@@ -276,3 +276,106 @@ def test_assignments_update_rejects_set_and_clear_same_date():
     )
     assert result.exit_code == 2
     assert "--due cannot be used with --clear-due-at" in unstyle(result.output)
+
+
+# -- v0.1.17: --description-file, --description, --group --
+
+
+@patch("dauber.cli.assignments.create_assignment", new_callable=AsyncMock)
+def test_create_description_file_and_group(mock_create, tmp_path):
+    desc = tmp_path / "d.html"
+    desc.write_text('<p>Instrucciones "ñ" $HOME</p>\n', encoding="utf-8")
+    mock_create.return_value = {"id": 1, "name": "T"}
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "assignments", "create", "-c", "1", "T",
+                "--description-file", str(desc), "--group", "16942",
+            ],
+        )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    kw = mock_create.call_args.kwargs
+    assert kw["description"] == '<p>Instrucciones "ñ" $HOME</p>\n'
+    assert kw["assignment_group_id"] == 16942
+
+
+@patch("dauber.cli.assignments.update_assignment", new_callable=AsyncMock)
+def test_update_description_and_group(mock_update):
+    mock_update.return_value = {"id": 1, "name": "T"}
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "assignments", "update", "-c", "1", "5",
+                "--description", "<p>x</p>", "--group", "12246",
+            ],
+        )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    kw = mock_update.call_args.kwargs
+    assert kw["description"] == "<p>x</p>"
+    assert kw["assignment_group_id"] == 12246
+
+
+def test_create_description_conflict(tmp_path):
+    desc = tmp_path / "d.html"
+    desc.write_text("x", encoding="utf-8")
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "assignments", "create", "-c", "1", "T",
+                "--description", "a", "--description-file", str(desc),
+            ],
+        )  # fmt: skip
+    assert result.exit_code == 2
+    assert "--description-file" in " ".join(unstyle(result.output).split())
+
+
+@patch("dauber.cli.assignments.update_assignment", new_callable=AsyncMock)
+def test_update_omits_description_when_not_given(mock_update):
+    mock_update.return_value = {"id": 1, "name": "T"}
+    with _patch_context():
+        result = runner.invoke(
+            app, ["assignments", "update", "-c", "1", "5", "--points", "5"]
+        )
+    assert result.exit_code == 0, result.output
+    kw = mock_update.call_args.kwargs
+    assert kw["description"] is None
+    assert kw["assignment_group_id"] is None
+
+
+@patch("dauber.cli.assignments.list_assignment_groups", new_callable=AsyncMock)
+def test_assignments_groups_json(mock_groups):
+    mock_groups.return_value = [
+        {"id": 1, "name": "Tareas", "group_weight": 0.0, "position": 1}
+    ]
+    with _patch_context():
+        result = runner.invoke(
+            app, ["--format", "json", "assignments", "groups", "-c", "1"]
+        )
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output)[0]["name"] == "Tareas"
+
+
+@patch("dauber.cli.assignments.update_assignment", new_callable=AsyncMock)
+def test_update_types(mock_update):
+    mock_update.return_value = {"id": 1, "name": "T"}
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            [
+                "assignments",
+                "update",
+                "-c",
+                "1",
+                "5",
+                "--types",
+                "online_upload, online_url",
+            ],
+        )
+    assert result.exit_code == 0, result.output
+    assert mock_update.call_args.kwargs["submission_types"] == [
+        "online_upload",
+        "online_url",
+    ]

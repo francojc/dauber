@@ -27,7 +27,7 @@ from pathlib import Path
 state = Path(os.environ["DAUBER_STUB_DIR"])
 args = sys.argv[1:]
 record = {"argv": args}
-for flag in ("--message-file", "--body-file"):
+for flag in ("--message-file", "--body-file", "--description-file"):
     if flag in args:
         path = args[args.index(flag) + 1]
         key = flag.lstrip("-").replace("-", "_") + "_content"

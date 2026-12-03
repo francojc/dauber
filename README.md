@@ -251,10 +251,19 @@ Create, update, list, and inspect assignments.
 
 ```text
 dauber assignments list [--course COURSE]
+dauber assignments groups [--course COURSE]
 dauber assignments show [--course COURSE] ASSIGNMENT_ID
-dauber assignments create [--course COURSE] NAME [--points N] [--due ISO] [--publish]
+dauber assignments create [--course COURSE] NAME [--points N] [--unlock-at ISO] [--due ISO]
+                          [--lock-at ISO] [--types a,b] [--group ID]
+                          [--description HTML | --description-file FILE] [--publish]
 dauber assignments update [--course COURSE] ASSIGNMENT_ID [--name NAME] [--points N]
+                          [--unlock-at ISO] [--due ISO] [--lock-at ISO] [--clear-*]
+                          [--types a,b] [--group ID]
+                          [--description HTML | --description-file FILE]
+                          [--publish/--unpublish]
 ```
+
+`--group` takes an ID from `assignments groups` and is validated first, because Canvas silently ignores unknown group IDs. `assignments show` returns the stripped `description` plus the raw `description_html`.
 
 Examples:
 
@@ -267,7 +276,7 @@ dauber assignments update --course IS505 42 --points 15
 
 List table output includes `assignment_group_name` beside assignment name. `assignments list` and `assignments show` JSON output also include `assignment_group_id`, `assignment_group_name`, and `assignment_group_weight`.
 
-For guided AI-assisted assignment creation, install skill commands and use `/assignments:create`.
+For guided assignment creation from Markdown files, use the `canvas-assignments` Pi skill (or `/assignments:create` in Claude Code).
 
 ---
 
@@ -656,6 +665,7 @@ Pi skills include their helper scripts and reference files. Start with these two
 | `dauber` | Core conventions loaded before any Canvas task: config preflight (`scripts/context.py`), credentials, read vs. write commands, Markdown → HTML, FERPA, preview → approval → confirm write protocol |
 | `canvas-announcements` | Dated Markdown (`_anuncios/YYYY-MM-DD-name.md`) → Pandoc HTML → preview → approved publish (immediate or scheduled with `--post-at`), with duplicate checks and a `.canvas-announcements.jsonl` audit log |
 | `canvas-pages` | Markdown/HTML file → Canvas page, created once and then updated in place (audit log keyed by `page_id`), text-diff preview, unpublished by default, optional module placement |
+| `canvas-assignments` | Markdown instructions + TOML front matter (points, group, dates, types, rubric) → assignment created once, then updated in place; field-by-field change preview; rubric attached for grading |
 | `canvas-course-setup` | Pick the Canvas course, write `dauber/config.toml` non-interactively, add `.gitignore` entries for student data, and report `_variables.yaml` links that still point to an old course copy |
 
 The other Pi skills mirror the Claude Code commands below and are being migrated to the same conventions.

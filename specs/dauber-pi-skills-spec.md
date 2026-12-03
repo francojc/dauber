@@ -45,7 +45,7 @@ IDs are stable references for planning. Legacy skills are listed where a new ski
 | S1 | `canvas-announcements` | Dated Markdown → HTML → preview → guarded publish; duplicate checks; JSONL audit log | `.pi/skills/canvas-announcements/` | `discuss-announce` (removed) | 1 | Released v0.1.16 |
 | S3 | `canvas-pages` | Markdown/HTML → create once, then update in place (log keyed by `page_id`) → text-diff preview → optional module placement | – | `content-publish` (removed) | 2 | Implemented, live-tested in `23788` |
 | S7 | `canvas-gradebook-sync` | External CSV (e.g. Hackett workbook) joined by email → diff → `--apply --confirm APPLY` → audit log | `_evaluaciones/cuaderno/scripts/dry-run.py` | – | 2 | Planned |
-| S8 | `canvas-assignments` | Local instructions + spec (points, group, dates, rubric) → create/update → attach rubric | – | `assignments-create` | 2 | Planned |
+| S8 | `canvas-assignments` | Markdown + TOML front matter (points, group, dates, types, rubric) → idempotent create/update → rubric attach | – | `assignments-create` (removed) | 2 | Implemented, live-tested in `23788` |
 | S10 | `canvas-course-setup` | New term: course pick, non-interactive `config init`, `.gitignore` hardening, stale `_variables.yaml` link report | – | `course-setup` (removed) | 2 | Implemented, live-tested in `23788` |
 | S2 | `canvas-assess` | Live context snapshot → `assess setup --anonymize` → AI pass → sanitize comments → instructor review → `submit` dry-run → `--confirm` | `scripts/canvas/{build-portafolio-context,apply-assess,sanitize-comments}.py`, `_evaluaciones/exámenes/examen_1/evaluacion-portafolio/README.md` | `assess-setup`, `assess-ai-pass`, `assess-refine`, `assess-submit` | 3 | Planned |
 | S4 | `canvas-snapshot` | Read-only pull of modules/assignments/pages/dates to `_data/canvas/*.json`; audit vs. local links (stale URLs, unpublished, missing dates/rubrics) | – | `course-overview`, `grading-overview` (partial) | 3 | Planned |
@@ -174,10 +174,12 @@ Per-skill notes:
   - Diff table, then apply.
   - Needs roster emails → PII. Keep inputs and logs gitignored.
   - Writes use `grading submit` (W!).
-- **S8 `canvas-assignments`:**
-  - Spec format (YAML front matter on the instructions Markdown?) → `assignments create|update` + `rubrics attach`.
-  - Description HTML via Pandoc.
-  - Gap: no CLI flag for assignment group or description (see CLI gaps).
+- **S8 `canvas-assignments` (implemented 2026-12-03):**
+  - Spec = TOML front matter between `+++` (stdlib `tomllib`; no YAML dependency): `points`, `group` (name or ID), `unlock`/`due`/`lock` (ISO with offset, ordered), `types`, `rubric`, `publish`, `name`. Unknown keys rejected.
+  - Identity = assignment ID in `.canvas-assignments.jsonl`; same-name unlogged → refuse with `--adopt ID`.
+  - Preview lists field-by-field changes plus a description text diff; unchanged → `Action: NONE`.
+  - New CLI: `--description[-file]`, `--group` (validated), `update --types`, `assignments groups`, `description_html`.
+  - Canvas findings (live, `23788`): unknown `assignment_group_id` silently ignored; **`rubrics attach` was broken** (PUT `/rubrics/:id` JSON → 200, no association) – fixed to POST `/rubric_associations` form data with confirmation; attaching a grading rubric resets points to the rubric total (skill warns on mismatch); unpublished assignments stay unpublished on date/group edits.
 - **S10 `canvas-course-setup` (implemented 2026-12-03):**
   - New CLI: `config init --no-input --set KEY=VALUE` (rejects unknown and global-only keys). The helper `scripts/setup_course.py` derives id/code/title/term/year from Canvas and calls it after `apply --confirm WRITE`.
   - `_env.sh` template dropped: the credential command made it unnecessary. The skill sends users to `dauber config global` for credentials instead.
@@ -201,8 +203,8 @@ Per-skill notes:
 | `config show` ignores `--format json` | Skills use `context.py` instead | v0.1.17 |
 | Missing `CANVAS_API_KEY` raises a traceback, not a clean error | Noisy agent output | v0.1.17 (with credential command) |
 | `discussions show` strips HTML from `message` | Cannot diff a posted announcement against its source | v0.1.17 (add `message_html`; decided 2026-12-03) |
-| `pages create/update` lack `--body-file`; unclear whether `pages show` strips HTML | S3 diff/update | v0.1.17 |
-| `assignments create/update` lack description and assignment-group flags | S8 | v0.1.17 |
+| `pages create/update` lack `--body-file`; unclear whether `pages show` strips HTML | S3 diff/update | Done (v0.1.17) |
+| `assignments create/update` lack description and assignment-group flags | S8 | Done (v0.1.17) |
 | No file upload, QTI import, New Quizzes | Out of scope for skills | Backlog |
 
 Done (2026-12-03): `announcement.py` writes HTML to a temp file and passes `--message-file`; `--post-at WHEN` (ISO with offset or `filename@HH:MM`) and `--lock-at` schedule the post. Verified live in `23788`: a delayed announcement is absent from the student view until its time. Canvas quirks: `posted_at` is set at creation even when delayed (duplicate labels prefer `delayed_post_at`); announcements cannot be drafts.

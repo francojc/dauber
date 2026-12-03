@@ -242,33 +242,55 @@ def test_parse_rubric_csv_multiple_rubric_names(tmp_path):
 
 
 async def test_attach_rubric(client):
+    """POST /rubric_associations with form data (verified live 2026-12-03:
+    the old PUT /rubrics/:id JSON call returned 200 but attached nothing)."""
     client.request.return_value = {
         "rubric": {"id": 5},
         "rubric_association": {
-            "association_id": "101",
+            "id": 139311,
+            "rubric_id": 5,
+            "association_id": 101,
             "association_type": "Assignment",
-            "use_for_grading": False,
+            "use_for_grading": True,
             "purpose": "grading",
         },
     }
 
-    result = await attach_rubric(client, "1", "5", "101")
-    assert result["rubric_id"] == "5"
-    assert result["assignment_id"] == "101"
-    assert result["purpose"] == "grading"
+    result = await attach_rubric(client, "1", "5", "101", use_for_grading=True)
+    assert result == {
+        "rubric_id": 5,
+        "assignment_id": 101,
+        "association_id": 139311,
+        "use_for_grading": True,
+        "purpose": "grading",
+    }
 
-    call_args = client.request.call_args
-    assert call_args[0][0] == "put"
-    assert "/rubrics/5" in call_args[0][1]
-    body = call_args[1]["data"]
-    assert body["rubric_association"]["association_id"] == "101"
-    assert body["rubric_association"]["association_type"] == "Assignment"
+    method, path = client.request.call_args.args
+    assert method == "post"
+    assert path == "/courses/1/rubric_associations"
+    form = dict(client.request.call_args.kwargs["form_data"])
+    assert form == {
+        "rubric_association[rubric_id]": "5",
+        "rubric_association[association_id]": "101",
+        "rubric_association[association_type]": "Assignment",
+        "rubric_association[use_for_grading]": "true",
+        "rubric_association[purpose]": "grading",
+    }
+
+
+async def test_attach_rubric_unconfirmed_raises(client):
+    """Canvas answered but did not link the assignment: fail loudly."""
+    client.request.return_value = {"rubric": {"id": 5}}
+    with pytest.raises(CanvasError, match="did not confirm"):
+        await attach_rubric(client, "1", "5", "101")
 
 
 async def test_attach_rubric_http_error(client):
     client.request.side_effect = httpx.HTTPStatusError(
         "error",
-        request=httpx.Request("PUT", "https://canvas.test/api/v1/courses/1/rubrics/5"),
+        request=httpx.Request(
+            "POST", "https://canvas.test/api/v1/courses/1/rubric_associations"
+        ),
         response=httpx.Response(404, text="not found"),
     )
     with pytest.raises(CanvasError) as exc_info:

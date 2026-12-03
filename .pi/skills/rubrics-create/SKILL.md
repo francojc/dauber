@@ -101,7 +101,7 @@ Use `AskUserQuestion`:
 **If assignment ID provided**, run:
 
 ```bash
-uv run dauber rubrics attach --course {canvas_course_id} {rubric_id} {assignment_id} --format json
+dauber --format json rubrics attach --course {canvas_course_id} {rubric_id} {assignment_id}
 ```
 
 Report result:
