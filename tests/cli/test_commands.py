@@ -106,7 +106,7 @@ def test_commands_install_overwrite(tmp_path):
 def _setup_pi_source(tmp_path: Path) -> Path:
     """Create a fake repo root with one Pi skill directory."""
     repo = tmp_path / "repo"
-    skill = repo / ".pi" / "skills" / "assess-setup"
+    skill = repo / ".agents" / "skills" / "assess-setup"
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text("---\nname: assess-setup\n---\n# setup")
     return repo
@@ -203,7 +203,7 @@ def test_commands_install_global_without_pi(tmp_path):
 def test_commands_install_pi_copies_whole_skill_dir(tmp_path):
     """Pi skills: supporting files (scripts/, references/) are copied too."""
     repo = _setup_pi_source(tmp_path)
-    scripts = repo / ".pi" / "skills" / "assess-setup" / "scripts"
+    scripts = repo / ".agents" / "skills" / "assess-setup" / "scripts"
     scripts.mkdir()
     (scripts / "helper.py").write_text("print('hi')")
     (scripts / "__pycache__").mkdir()
@@ -223,9 +223,9 @@ def test_commands_install_pi_copies_whole_skill_dir(tmp_path):
 
 
 def test_commands_install_pi_prefers_bundled(tmp_path):
-    """Wheel installs read skills from dauber/_bundled/pi-skills."""
+    """Wheel installs read skills from dauber/_bundled/skills."""
     bundled = tmp_path / "_bundled"
-    skill = bundled / "pi-skills" / "dauber"
+    skill = bundled / "skills" / "dauber"
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text("---\nname: dauber\n---\n# core")
     project = tmp_path / "project"

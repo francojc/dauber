@@ -1,4 +1,4 @@
-"""Tests for .pi/skills/dauber/scripts/context.py audit-log reporting."""
+"""Tests for .agents/skills/dauber/scripts/context.py audit-log reporting."""
 
 from __future__ import annotations
 

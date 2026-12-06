@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- Agent skills moved from `.pi/skills/` to `.agents/skills/`, the Agent Skills standard location read by Pi and Codex; this is now the single source for every harness. The wheel bundles them at `dauber/_bundled/skills`. The `dauber` skill no longer mentions a Pi-specific path.
+
 ## [0.1.18] - 2026-12-03
 
 Audit logs move to one folder per course repo.

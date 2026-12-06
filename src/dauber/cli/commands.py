@@ -100,7 +100,7 @@ def _install_pi_skills(overwrite: bool, global_install: bool) -> None:
     else:
         dst_root = Path.cwd() / ".pi" / "skills"
 
-    src_root = _resolve_source("pi-skills", Path(".pi") / "skills")
+    src_root = _resolve_source("skills", Path(".agents") / "skills")
     names = _pi_skill_names(src_root)
     if not names:
         typer.echo(f"No Pi skills found in {src_root}", err=True)

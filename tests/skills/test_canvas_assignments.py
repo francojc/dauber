@@ -1,4 +1,4 @@
-"""Tests for .pi/skills/canvas-assignments/scripts/assignment.py (stubbed)."""
+"""Tests for .agents/skills/canvas-assignments/scripts/assignment.py (stubbed)."""
 
 from __future__ import annotations
 

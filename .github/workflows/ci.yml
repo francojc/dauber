@@ -18,8 +18,8 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --group dev
-      - run: uv run ruff format --check src/ tests/ .pi/skills/
-      - run: uv run ruff check src/ tests/ .pi/skills/
+      - run: uv run ruff format --check src/ tests/ .agents/skills/
+      - run: uv run ruff check src/ tests/ .agents/skills/
 
   typecheck:
     name: Type check

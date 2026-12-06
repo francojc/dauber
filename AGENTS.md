@@ -29,8 +29,10 @@ tests/
 ├── discuss/       # Announcement drafting and posting
 └── grading/       # Grade distribution analysis
 
-.pi/skills/        # Pi Agent Skills (dirs with SKILL.md + scripts/references); bundled
-                   # into the wheel at dauber/_bundled/ via pyproject force-include.
+.agents/skills/    # Agent Skills, canonical source for every harness (dirs with
+                   # SKILL.md + scripts/references); Pi and Codex read it directly.
+                   # Bundled into the wheel at dauber/_bundled/skills via pyproject
+                   # force-include. Keep skill text harness-neutral (no .pi/.claude paths).
                    # `dauber` = shared core; workflow skills reference it.
                    # Skill helper scripts log to <project>/dauber/logs/ (gradebook/ is
                    # gitignored); tests in tests/skills/ use a stub `dauber`.

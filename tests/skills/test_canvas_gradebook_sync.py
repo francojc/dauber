@@ -1,4 +1,4 @@
-"""Tests for .pi/skills/canvas-gradebook-sync/scripts/sync.py (stubbed)."""
+"""Tests for .agents/skills/canvas-gradebook-sync/scripts/sync.py (stubbed)."""
 
 from __future__ import annotations
 

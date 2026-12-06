@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-SKILLS = REPO / ".pi" / "skills"
+SKILLS = REPO / ".agents" / "skills"
 
 _DAUBER_STUB = r"""#!{python}
 import json, os, sys
