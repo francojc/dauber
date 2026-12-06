@@ -487,3 +487,18 @@ def test_config_init_set_requires_no_input(tmp_path):
         )
     assert result.exit_code == 2
     mock_local.assert_not_called()
+
+
+def test_config_init_no_input_keeps_unknown_keys(tmp_path):
+    """Keys dauber does not prompt for (skill_check) survive a rewrite."""
+    local = tmp_path / "dauber" / "config.toml"
+    local.parent.mkdir()
+    local.write_text("skill_check = false\ncourse_code = 'X'\n")
+    with patch("dauber.cli.config.read_global_config", return_value={}):
+        result = runner.invoke(
+            app, ["config", "init", "--base", str(tmp_path), "--no-input"]
+        )
+    assert result.exit_code == 0, result.output
+    text = local.read_text()
+    assert "skill_check = false" in text
+    assert 'course_code = "X"' in text

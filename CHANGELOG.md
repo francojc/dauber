@@ -10,6 +10,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - `dauber skills install [--claude] [--force] [--dry-run] [--dir PATH]` installs the bundled skills into the course repo's `.agents/skills/` (read by Pi and Codex); never into your home folder. The project root is the nearest folder with `dauber/config.toml`, else the git root. `--claude` adds per-skill relative symlinks in `.claude/skills/`; once added, upgrades keep them.
 - Install manifest `.agents/skills/.dauber-skills.json` (dauber version + per-skill hash), and `metadata.dauber-version` stamped into each installed `SKILL.md`. Reinstalls replace unchanged skills, remove skills a release dropped, leave your own skills alone, and refuse to overwrite skills you edited unless `--force`.
 - `dauber skills status` (supports `--format json`) compares the installed skills with this dauber and lists leftover dauber skills in `./.pi/skills/`, `~/.pi/agent/skills/`, and `~/.claude/skills/`.
+- Stale-skill notice: every dauber command prints one line to stderr when the repo's skills come from an older or newer dauber, or when old dauber skills in `./.pi/skills/` would shadow them in Pi. stdout (and `--format json`) is untouched. Skipped for `skills`, `config`, `commands`, and `--help`; turn off with `DAUBER_NO_SKILL_CHECK=1` or `skill_check = false` in global or local config.
+- The `dauber` skill's `context.py` reports the installed skills version against the dauber on PATH and warns on a mismatch.
+
+### Fixed
+
+- `dauber config init` and `config global` no longer drop config keys they do not prompt for (such as `skill_check`) when rewriting the file.
 
 ### Changed
 

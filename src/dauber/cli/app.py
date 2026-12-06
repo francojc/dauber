@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import sys
+from pathlib import Path
 from typing import Optional
 
 import typer
@@ -84,6 +86,25 @@ def _config_callback(value: bool) -> None:
         raise typer.Exit()
 
 
+# Commands that manage skills or config themselves; no stale-skill notice.
+_NO_SKILL_CHECK = {"skills", "commands", "config"}
+
+
+def _skill_check(ctx: typer.Context) -> None:
+    """Print stale-skill notices to stderr (stdout stays clean for JSON)."""
+    if ctx.resilient_parsing or ctx.invoked_subcommand in _NO_SKILL_CHECK:
+        return
+    if any(a in ("--help", "-h") for a in sys.argv[1:]):
+        return
+    try:
+        from dauber.core.skills import stale_warnings
+
+        for line in stale_warnings(Path.cwd(), __version__):
+            typer.echo(line, err=True)
+    except Exception:  # a notice must never break a command
+        pass
+
+
 @app.callback()
 def callback(
     ctx: typer.Context,
@@ -119,6 +140,7 @@ def callback(
     """Global options for dauber."""
     ctx.ensure_object(dict)
     ctx.obj["format"] = OutputFormat(fmt)
+    _skill_check(ctx)
     _ = get_context(ctx.obj)  # initialize DauberContext on ctx.obj
 
 

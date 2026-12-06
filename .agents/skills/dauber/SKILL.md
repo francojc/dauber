@@ -16,7 +16,9 @@ Run once per task, from the course project root:
 python3 <skill-dir>/scripts/context.py            # add --require pandoc etc. as needed
 ```
 
-It reports merged course config (local `./dauber/config.toml` over global `~/.config/dauber/config.toml`), credential sources (never values), any `_env.sh` helpers in the project, and missing tools. It never calls Canvas.
+It reports merged course config (local `./dauber/config.toml` over global `~/.config/dauber/config.toml`), credential sources (never values), any `_env.sh` helpers in the project, missing tools, and whether the repo's installed skills match the dauber on PATH. It never calls Canvas.
+
+- Skills version warning (from `context.py`, or a `dauber: repo skills are from …` line on stderr from any command) → tell the user. Older skills: offer `dauber skills install` and run it only with their approval (it rewrites `.agents/skills/`). Newer skills: the user should upgrade dauber. Either way, continue the task unless the user says otherwise.
 
 - No `canvas_course_id` → ask the user, or offer `dauber config init`. Do not guess.
 - Use config values instead of hard-coding: `canvas_course_id`, `course_code`, `feedback_language`, `formality`, `language_level`, `anonymize`.

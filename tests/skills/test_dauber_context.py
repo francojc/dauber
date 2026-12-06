@@ -52,3 +52,50 @@ def test_no_warning_when_gradebook_logs_ignored(tmp_path, stub_env):
     (root / "dauber" / "logs" / "gradebook").mkdir(parents=True)
     (root / ".gitignore").write_text("dauber/logs/gradebook/\n", "utf-8")
     assert _run(root, stub_env)["warnings"] == []
+
+
+def _skills_manifest(root: Path, version: str) -> None:
+    d = root / ".agents" / "skills"
+    d.mkdir(parents=True)
+    (d / ".dauber-skills.json").write_text(
+        json.dumps({"dauber_version": version, "skills": {}}), "utf-8"
+    )
+
+
+def test_skills_version_reported_and_older_warns(tmp_path, stub_env):
+    root = _project(tmp_path)
+    _skills_manifest(root, "0.1.18")
+    bindir = Path(stub_env.env["PATH"].split(":")[0])
+    (bindir / "dauber").write_text("#!/bin/sh\necho 'dauber 0.1.19'\n", "utf-8")
+    report = _run(root, stub_env)
+    assert report["skills"] == {
+        "installed_version": "0.1.18",
+        "dauber_version": "0.1.19",
+    }
+    assert any("run `dauber skills install`" in w for w in report["warnings"])
+
+
+def test_skills_current_no_warning(tmp_path, stub_env):
+    root = _project(tmp_path)
+    _skills_manifest(root, "0.1.19")
+    bindir = Path(stub_env.env["PATH"].split(":")[0])
+    (bindir / "dauber").write_text("#!/bin/sh\necho 'dauber 0.1.19'\n", "utf-8")
+    report = _run(root, stub_env)
+    assert report["warnings"] == []
+
+
+def test_skills_absent_skips_version_call(tmp_path, stub_env):
+    root = _project(tmp_path)
+    report = _run(root, stub_env)
+    assert report["skills"] == {"installed_version": None, "dauber_version": None}
+    assert stub_env.calls() == []
+
+
+def test_skills_found_at_git_root_without_config(tmp_path, stub_env):
+    root = tmp_path / "repo"
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    _skills_manifest(root, "0.1.18")
+    bindir = Path(stub_env.env["PATH"].split(":")[0])
+    (bindir / "dauber").write_text("#!/bin/sh\necho 'dauber 0.1.19'\n", "utf-8")
+    report = _run(root, stub_env)
+    assert report["skills"]["installed_version"] == "0.1.18"

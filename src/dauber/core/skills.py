@@ -426,3 +426,68 @@ def skill_status(src_root: Path, project: Path, version: str) -> dict:
         "manifest_error": (manifest or {}).get("error"),
         "skills": skills,
     }
+
+
+# ---------------------------------------------------------------------------
+# Stale check (runs on every command; must stay cheap and never raise)
+# ---------------------------------------------------------------------------
+
+SKIP_CHECK_ENV = "DAUBER_NO_SKILL_CHECK"
+
+
+def _check_disabled(project: Path) -> bool:
+    if os.environ.get(SKIP_CHECK_ENV, "").strip().lower() not in {
+        "",
+        "0",
+        "false",
+        "no",
+    }:
+        return True
+    from dauber.core.config_files import read_global_config, read_local_config
+
+    for read in (read_global_config, lambda: read_local_config(project)):
+        try:
+            if read().get("skill_check") is False:
+                return True
+        except Exception:  # unreadable config is reported elsewhere
+            continue
+    return False
+
+
+def stale_warnings(start: Path, version: str) -> list[str]:
+    """One-line warnings about repo-local skills; no hashing, no Canvas.
+
+    Silent when the repo has no manifest and no legacy ``.pi/skills/`` copies.
+    """
+    project = find_project_root(start)
+    if project is None or _check_disabled(project):
+        return []
+    out: list[str] = []
+    manifest = read_manifest(project)
+    if manifest is not None:
+        installed = manifest.get("dauber_version")
+        if manifest.get("error") or not isinstance(installed, str):
+            out.append(
+                f"dauber: skills manifest is unreadable ({manifest_path(project)}); "
+                "run `dauber skills install`"
+            )
+        elif version_tuple(installed) < version_tuple(version):
+            out.append(
+                f"dauber: repo skills are from dauber {installed}, this is {version}; "
+                "run `dauber skills install` to update them"
+            )
+        elif version_tuple(installed) > version_tuple(version):
+            out.append(
+                f"dauber: repo skills are from dauber {installed}, newer than this "
+                f"dauber {version}; upgrade dauber"
+            )
+    legacy_root = project / LEGACY_PI_DIR
+    if legacy_root.is_dir():
+        names = set(skill_names(bundled_skills_root())) | set(RETIRED_SKILLS)
+        legacy = [n for n in skill_names(legacy_root) if n in names]
+        if legacy:
+            out.append(
+                f"dauber: old dauber skills in {LEGACY_PI_DIR}/ shadow .agents/skills/ "
+                f"in Pi ({', '.join(legacy)}); remove them and run `dauber skills install`"
+            )
+    return out
