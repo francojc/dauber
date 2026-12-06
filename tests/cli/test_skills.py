@@ -127,3 +127,82 @@ def test_status_table_suggests_install(env):
     assert result.exit_code == 0
     assert "(not installed)" in result.output
     assert "dauber skills install" in result.output
+
+
+# --- stale-skill notice on other commands ------------------------------------
+
+
+def _manifest(course: Path, version: str) -> None:
+    d = course / ".agents" / "skills"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / ".dauber-skills.json").write_text(
+        json.dumps({"dauber_version": version, "skills": {}})
+    )
+
+
+@pytest.fixture
+def check_env(env, monkeypatch, tmp_path):
+    monkeypatch.delenv("DAUBER_NO_SKILL_CHECK", raising=False)
+    monkeypatch.setattr("dauber.cli.app.__version__", "0.1.20")
+    monkeypatch.setattr("sys.argv", ["dauber", "pages", "list"])
+    monkeypatch.setattr(
+        "dauber.core.config_files.GLOBAL_CONFIG_PATH", tmp_path / "xdg" / "config.toml"
+    )
+    return env
+
+
+def _notice(args=("modules", "list", "--help")) -> tuple[str, str]:
+    # --help after the subcommand exits before any Canvas call; the root
+    # callback has already run. sys.argv is patched separately.
+    result = runner.invoke(app, list(args))
+    return result.stdout, result.stderr
+
+
+def test_notice_when_skills_older(check_env):
+    _manifest(check_env["course"], "0.1.19")
+    out, err = _notice()
+    assert "repo skills are from dauber 0.1.19, this is 0.1.20" in err
+    assert "repo skills" not in out
+
+
+def test_notice_when_skills_newer(check_env):
+    _manifest(check_env["course"], "0.2.0")
+    _, err = _notice()
+    assert "upgrade dauber" in err
+
+
+def test_no_notice_when_current_or_absent(check_env):
+    _, err = _notice()
+    assert "dauber:" not in err
+    _manifest(check_env["course"], "0.1.20")
+    _, err = _notice()
+    assert "dauber:" not in err
+
+
+def test_notice_for_legacy_pi_copies(check_env):
+    _skill(check_env["course"] / ".pi" / "skills", "dauber")
+    _skill(check_env["course"] / ".pi" / "skills", "my-own")
+    _, err = _notice()
+    assert "old dauber skills in .pi/skills/" in err
+    assert "(dauber)" in err
+
+
+def test_notice_skipped_for_help_and_skills_and_config(check_env, monkeypatch):
+    _manifest(check_env["course"], "0.1.19")
+    monkeypatch.setattr("sys.argv", ["dauber", "pages", "--help"])
+    assert "repo skills" not in _notice()[1]
+    monkeypatch.setattr("sys.argv", ["dauber", "skills", "status"])
+    assert "repo skills" not in _notice(("skills", "status"))[1]
+    assert "repo skills" not in _notice(("config", "show"))[1]
+
+
+def test_notice_opt_out_env(check_env, monkeypatch):
+    _manifest(check_env["course"], "0.1.19")
+    monkeypatch.setenv("DAUBER_NO_SKILL_CHECK", "1")
+    assert "repo skills" not in _notice()[1]
+
+
+def test_notice_opt_out_local_config(check_env):
+    _manifest(check_env["course"], "0.1.19")
+    (check_env["course"] / "dauber" / "config.toml").write_text("skill_check = false\n")
+    assert "repo skills" not in _notice()[1]

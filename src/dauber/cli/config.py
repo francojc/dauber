@@ -109,8 +109,11 @@ def config_init(
     global_cfg = read_global_config()
     existing = read_local_config(base_path)
 
+    # Keys dauber does not prompt for (e.g. skill_check) survive a rewrite.
+    extra = {k: v for k, v in existing.items() if k not in LOCAL_FIELDS}
+
     if no_input:
-        merged: dict[str, object] = {}
+        merged: dict[str, object] = dict(extra)
         for key in LOCAL_FIELDS:
             if key in overrides:
                 merged[key] = overrides[key]
@@ -122,7 +125,7 @@ def config_init(
         typer.echo(f"Wrote {path}")
         return
 
-    data: dict[str, object] = {}
+    data: dict[str, object] = dict(extra)
     for key, description in LOCAL_FIELDS.items():
         default = existing.get(key) or global_cfg.get(key, "")
         if isinstance(default, bool):
@@ -191,7 +194,9 @@ def config_global(
         typer.echo(f"Wrote {path}")
         return
 
-    data: dict[str, object] = {}
+    data: dict[str, object] = {
+        k: v for k, v in existing.items() if k not in GLOBAL_FIELDS
+    }
     for key, description in GLOBAL_FIELDS.items():
         default = existing.get(key, "")
         if key == "language_learning":

@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -64,6 +65,61 @@ def find_local_config(base: Path) -> Path | None:
 def global_config_path() -> Path:
     xdg = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(xdg) / "dauber" / "config.toml"
+
+
+def _version_tuple(v: str) -> tuple[int, ...]:
+    """ "0.1.19" -> (0, 1, 19); a non-numeric part ends the tuple."""
+    parts = []
+    for p in v.split("."):
+        m = re.match(r"\d+", p)
+        if not m:
+            break
+        parts.append(int(m.group()))
+    return tuple(parts)
+
+
+def skills_report(project_root: Path | None, dauber_ok: bool) -> dict:
+    """Compare the repo's installed skills with the dauber on PATH.
+
+    Reads .agents/skills/.dauber-skills.json (written by `dauber skills
+    install`); asks `dauber --version` only when a manifest exists.
+    """
+    report: dict = {"installed_version": None, "dauber_version": None, "warning": None}
+    if project_root is None:
+        return report
+    manifest = project_root / ".agents" / "skills" / ".dauber-skills.json"
+    if not manifest.is_file():
+        return report
+    try:
+        installed = json.loads(manifest.read_text(encoding="utf-8")).get(
+            "dauber_version"
+        )
+    except (OSError, ValueError):
+        report["warning"] = f"unreadable skills manifest {manifest}"
+        return report
+    report["installed_version"] = installed
+    if not dauber_ok or not isinstance(installed, str):
+        return report
+    try:
+        out = subprocess.run(
+            ["dauber", "--version"], capture_output=True, text=True, timeout=20
+        ).stdout.split()
+    except (OSError, subprocess.TimeoutExpired):
+        return report
+    current = out[-1] if out else None
+    report["dauber_version"] = current
+    if current:
+        if _version_tuple(installed) < _version_tuple(current):
+            report["warning"] = (
+                f"repo skills are from dauber {installed}, dauber is {current}; "
+                "run `dauber skills install` (ask the user first)"
+            )
+        elif _version_tuple(installed) > _version_tuple(current):
+            report["warning"] = (
+                f"repo skills are from dauber {installed}, newer than dauber "
+                f"{current}; the user should upgrade dauber"
+            )
+    return report
 
 
 def main() -> int:
@@ -167,6 +223,14 @@ def main() -> int:
                 "add `dauber/logs/gradebook/` to .gitignore (canvas-course-setup does this)"
             )
 
+    # Same root rule as `dauber skills install`: config dir, else git root.
+    skills_root = project_root or next(
+        (d for d in [base, *base.parents] if (d / ".git").exists()), None
+    )
+    skills = skills_report(skills_root, tools["dauber"])
+    if skills["warning"]:
+        warnings.append(skills["warning"])
+
     report = {
         "project_root": str(project_root) if project_root else None,
         "local_config": str(local_path) if local_path else None,
@@ -178,6 +242,10 @@ def main() -> int:
             "base_url": f"{base_url} [{base_source}]" if base_url else "missing",
         },
         "logs_dir": str(logs_dir) if logs_dir else None,
+        "skills": {
+            "installed_version": skills["installed_version"],
+            "dauber_version": skills["dauber_version"],
+        },
         "warnings": warnings,
         "env_helpers": env_helpers,
         "tools": tools,
@@ -206,6 +274,11 @@ def main() -> int:
         if logs_dir:
             print(
                 f"Audit logs:    {logs_dir}{'' if logs_dir.is_dir() else ' (not created yet)'}"
+            )
+        if skills["installed_version"]:
+            print(
+                f"Repo skills:   dauber {skills['installed_version']}"
+                f" (dauber on PATH: {skills['dauber_version'] or 'unknown'})"
             )
         print("Tools:")
         for k, v in tools.items():
