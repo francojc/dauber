@@ -1,6 +1,6 @@
 # dauber command map
 
-Generated against dauber 0.1.17. Verify flags with `dauber <group> <cmd> --help` if something fails.
+Generated against dauber 0.1.17 (skills commands: 0.1.19). Verify flags with `dauber <group> <cmd> --help` if something fails.
 
 Global flags go **before** the group: `dauber --format json <group> <cmd> …`. All course-scoped commands accept `--course/-c CODE_OR_ID` and fall back to `canvas_course_id` from config.
 
@@ -15,7 +15,8 @@ Legend: **R** read-only · **W** writes to Canvas · **W!** destructive or stude
 | `dauber config show` | L | Merged config with sources; `--format json` → `{key: {value, source}}` |
 | `dauber config init [--base DIR]` | L | Interactive; writes `./dauber/config.toml` |
 | `dauber config global` | L | Interactive; writes global config |
-| `dauber commands install --pi [--global] [--overwrite]` | L | Installs these skills |
+| `dauber skills install [--claude] [--force] [--dry-run]` | L | Installs these skills into the repo's `.agents/skills/`; ask before running |
+| `dauber skills status` | L | Installed skills vs. this dauber |
 
 ## Courses
 
