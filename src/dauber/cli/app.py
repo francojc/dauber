@@ -22,6 +22,7 @@ from dauber.cli.modules import modules_app
 from dauber.cli.pages import pages_app
 from dauber.cli.quizzes import quizzes_app
 from dauber.cli.rubrics import rubrics_app
+from dauber.cli.skills import skills_app
 
 app = typer.Typer(
     name="dauber",
@@ -29,6 +30,7 @@ app = typer.Typer(
     "and content from the terminal.",
 )
 app.add_typer(config_app)
+app.add_typer(skills_app)
 app.add_typer(commands_app)
 app.add_typer(courses_app)
 app.add_typer(modules_app)
