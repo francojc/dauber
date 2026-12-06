@@ -17,7 +17,7 @@ Origin: brainstorm on 2026-12-03 from real course use in `~/Projects/github/fran
 
 | Decision | Choice |
 |---|---|
-| Home | dauber repo, `.pi/skills/`; installed with `dauber commands install --pi [--global]` |
+| Home | dauber repo, `.agents/skills/` (was `.pi/skills/` until v0.1.18); installed per course repo with `dauber skills install [--claude]` (v0.1.19) |
 | Granularity | Hybrid: one core skill (`dauber`) plus focused workflow skills that reference it |
 | Language | Skill text in English; student-facing output in `feedback_language` from config |
 | Safety | Every Canvas write follows preview → explicit user approval → guarded execute (`--confirm …`) → report + audit log |
@@ -55,7 +55,7 @@ IDs are stable references for planning. Legacy skills are listed where a new ski
 
 Batch order (decided 2026-12-03): vet batch 1 before starting batch 2; batch 3 last. Releases: batch 1 → v0.1.16, batch 2 → v0.1.17 (after its CLI work, same release), batch 3 → v0.2.0. S2 carries the most risk (student grades) and is deliberately last.
 
-When a new skill replaces a legacy one, delete the legacy Pi skill in the same change (as with `discuss-announce`). Claude commands are untouched until the v0.2.0 adapter decision.
+When a new skill replaces a legacy one, delete the legacy Pi skill in the same change (as with `discuss-announce`). Claude commands are untouched until v0.1.19, which retires them (see *Skill install*).
 
 ## Batch 1 – implemented (branch `feat/pi-skills`, commit `3ff52ab`)
 
@@ -230,15 +230,64 @@ dauber/logs/
 - `context.py` reports the folder and warns when `gradebook/` exists but is not ignored (uses `git check-ignore`).
 - Each script carries its own small copy of the log helpers (skills install as independent directories, so no shared module).
 
+## Skill install (v0.1.19)
+
+Decided 2026-12-06 (user). One canonical skill tree, installed into the course repo only, readable by every harness that follows the Agent Skills standard, with a version check against stale copies.
+
+### Why
+
+- Editing one skill per harness is the duplication this release removes. The skill format is already harness-neutral: `<skill-dir>/scripts/…` is plain text that the model resolves from the skill path the harness lists. The only harness-specific text was one mention of `.pi/skills/` in the `dauber` skill.
+- Global installs (`~/.pi/agent/skills/`, `~/.claude/skills/`) collide with dotfile-managed harness configs (the user manages Pi and Claude through nix-darwin/home-manager). A repo install also pins each course repo to the dauber version it was set up with.
+
+### Discovery (checked 2026-12-06)
+
+| Harness | Reads `.agents/skills/` | Native project path | Source |
+|---|---|---|---|
+| Pi | Yes, from cwd up to the git root | `.pi/skills/` | `docs/skills.md` |
+| Codex | Yes | – | OpenAI skills docs; `codex-rs/core-skills/src/loader.rs` |
+| Claude Code | No (feature requests #16345, #107421 closed) | `.claude/skills/` | code.claude.com/docs/en/skills |
+
+Claude Code follows a symlinked skill folder in `.claude/skills/` and loads a skill once even when several paths point to it (Claude Code docs). pnpm uses the same layout (`.claude/skills` → `../.agents/skills`, pnpm/pnpm #14995, verified with both Codex and Claude Code). Other harnesses (Cursor, Gemini CLI, opencode) reportedly read `.agents/skills/`; not verified.
+
+### Design
+
+- **Canonical source:** the repo's `.pi/skills/` moves to `.agents/skills/`. Pi and Codex discover it while developing dauber; the wheel bundles it as `dauber/_bundled/skills`.
+- **Command:** `dauber skills install [--claude] [--force] [--dry-run]` and `dauber skills status` (`--format json`).
+- **Target:** project root = nearest ancestor with `dauber/config.toml`, else the git root, else cwd (with a warning). Never the home directory. Install must work before config exists, since `canvas-course-setup` creates it.
+- **Copy, not symlink**, from the bundle: the bundle lives in the Python environment and moves on every upgrade.
+- **Manifest:** `.agents/skills/.dauber-skills.json` with `{dauber_version, installed_at, skills: {name: sha256 of the skill's files}}`. Each installed `SKILL.md` also gets `metadata.dauber-version` stamped in its frontmatter at install time (`metadata` is a spec field). The stamp is never written in the source tree, so releases need no skill edits.
+- **Upgrade:** reinstall replaces skills whose hash matches the manifest (unmodified), removes skills the manifest lists but the new release dropped, and refuses to overwrite a locally edited skill (hash mismatch) unless `--force`. Skills not in the manifest (the user's own) are never touched.
+- **Claude Code (`--claude`):** per-skill relative symlinks `.claude/skills/<name>` → `../../.agents/skills/<name>`. Per skill, so a project's own Claude skills coexist. Relative, so links survive cloning. An existing non-symlink entry with the same name is reported, not replaced.
+- **Committing is the user's call.** dauber neither commits nor ignores the installed skills. `skills install` prints both options once (commit for clones that work immediately; ignore to keep repos lean).
+- **Legacy copies:** `skills status` and the stale check flag dauber skills in `./.pi/skills/` (project; shadows `.agents/skills/` in Pi) and in `~/.pi/agent/skills/` / `~/.claude/skills/` (report only; dauber never writes to home).
+
+### Stale check
+
+- Every dauber command reads the manifest at the project root (no Canvas call, no hashing; a stat plus a small JSON read) and prints one line to **stderr** when: skills are older than dauber (`run dauber skills install`); skills are newer than dauber (`upgrade dauber`); legacy dauber skills exist in `./.pi/skills/`. stdout stays clean for `--format json`.
+- Silent when there is no manifest (repo does not use skills), and for `skills`, `config`, `--version`, `--help`. Opt out: `DAUBER_NO_SKILL_CHECK=1` or `skill_check = false` in config.
+- `context.py` (dauber skill preflight) reports the same version comparison, so agents see it before a workflow starts.
+
+### Migration from 0.1.18
+
+- `dauber commands install` stays one release as a deprecated alias: `--pi` maps to `skills install`; `--global` and the Claude-command paths exit with a message pointing to `skills install` and the dotfiles note. Removed in v0.2.0.
+- `.claude/commands/` (11 legacy slash commands) is deleted from the repo and the wheel. The legacy Pi skills remain bundled until batch 3 replaces them.
+- Users remove old global copies (`~/.pi/agent/skills/<dauber skills>`) themselves; `skills status` lists them.
+
+### Acceptance
+
+- Tests: fresh install; reinstall unchanged (no-op); upgrade replaces unmodified and removes dropped skills; local edit blocks without `--force`; user skill untouched; `--claude` symlinks relative and idempotent; existing non-symlink conflict reported; project-root resolution; stale-check messages (older, newer, legacy `.pi/skills/`) on stderr only; opt-out; no check for `config`/`skills`.
+- Wheel smoke test: `uvx --from <wheel> dauber skills install` in a temp repo.
+- Manual: Pi lists the skills from `.agents/skills/`; one Claude Code session confirms the symlinked skills load and `<skill-dir>/scripts/…` resolves. If it does not, change the skill text to a harness-neutral instruction ("scripts/ next to this SKILL.md"); do not rewrite to `${CLAUDE_SKILL_DIR}`, because the symlink target is shared with Pi and Codex.
+
 ## Follow-ups found during batch 2
 
-- `commands install` only adds. After 0.1.17 the replaced legacy skills (`course-setup`, `content-publish`, `assignments-create`) lingered in `~/.pi/agent/skills/` until deleted by hand. Options for v0.2.0: write a manifest of installed skills and remove the ones a release dropped, or print a warning listing them.
-- Project copies of dauber skills shadow the global install (Pi uses the first one it finds). spa282 removed its copies on 2026-12-03; the `canvas-course-setup` skill could warn about this.
+- `commands install` only adds. After 0.1.17 the replaced legacy skills (`course-setup`, `content-publish`, `assignments-create`) lingered in `~/.pi/agent/skills/` until deleted by hand. Resolved by the v0.1.19 manifest (see *Skill install*).
+- Project copies of dauber skills shadow the global install (Pi uses the first one it finds). spa282 removed its copies on 2026-12-03. Resolved by the v0.1.19 stale check (legacy `.pi/skills/` warning).
 
 ## Open decisions
 
 1. **Release mapping (resolved 2026-12-03):** v0.1.16 = packaging fix + batch 1; v0.1.17 = credential command + announcement CLI ops + small CLI fixes + batch 2 and its CLI gaps (revised 2026-12-03: batch 2 folded into v0.1.17; developed on `feat/credential-command`, draft PR); v0.2.0 = batch 3 + legacy removal + Claude adapter decision.
-2. **Claude Code adapters (v0.2.0):** Claude Code now reads Agent Skills from `.claude/skills/<name>/SKILL.md`, the same format. Option A: install the same skill directories to `.claude/skills/` and retire `.claude/commands/`. Option B: keep generating slash commands. A removes the duplicate-source problem outright. `<skill-dir>` path references in skill text work in both.
+2. **Claude Code adapters (resolved 2026-12-06, v0.1.19):** one canonical `.agents/skills/` tree installed per repo; Claude Code gets per-skill symlinks via `skills install --claude`; `.claude/commands/` retired. See *Skill install (v0.1.19)*. History: Claude Code now reads Agent Skills from `.claude/skills/<name>/SKILL.md`, the same format. Option A: install the same skill directories to `.claude/skills/` and retire `.claude/commands/`. Option B: keep generating slash commands. A removes the duplicate-source problem outright. `<skill-dir>` path references in skill text work in both.
    - **Recommendation (2026-12-03, not yet decided):** Option A. Claude Code docs (code.claude.com/docs/en/skills) say custom commands "have been merged into skills", discover `.claude/skills/<name>/SKILL.md` (and `~/.claude/skills/`), let skills bundle scripts, and provide `${CLAUDE_SKILL_DIR}`; a skill beats a same-named command. It does not read `.agents/skills/`. Keep `.pi/skills/` canonical and add `dauber commands install --claude` that copies the same directories. Verify in a real Claude Code session before deciding: (1) whether our `<skill-dir>` placeholder resolves (else rewrite it to `${CLAUDE_SKILL_DIR}` at install); (2) that "read the `dauber` skill first" loads reliably. Today `.claude/commands/` has only the 11 older commands and none of the `canvas-*` workflows.
 3. **Skill-script tests (resolved 2026-12-03):** `tests/skills/` runs each helper as a subprocess with stub `dauber`/`pandoc` on PATH (`conftest.py`: `stub_env.respond("<group> <cmd>", json)`, `stub_env.calls()` records argv and `--message-file` content). CI lints `.pi/skills/`. Every batch-2 script ships with a test module.
 4. **Audit log location (resolved 2026-12-03, shipped v0.1.18):** one `dauber/logs/` per course repo; see *Audit logs* below.

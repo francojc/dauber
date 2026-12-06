@@ -1,8 +1,8 @@
 # Development Project Planning
 
 **Project:** dauber
-**Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
-**Last Updated:** 2026-12-03
+**Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.1.19 (repo-local skill install), then v0.2.0 (batch 3)
+**Last Updated:** 2026-12-06
 
 ## Project Overview
 
@@ -446,6 +446,19 @@ User decision: separate logs folder. Spec: `specs/dauber-pi-skills-spec.md`, *Au
 - [x] `canvas-course-setup` gitignores `dauber/logs/gradebook/`; `context.py` reports the folder and warns when not ignored
 - [x] Docs: skills, README, AGENTS.md, CHANGELOG; 8 new tests (74 in `tests/skills/`); live run in sandbox `23788`
 
+### v0.1.19: Repo-Local Skill Install (PLANNED)
+
+User decision 2026-12-06. Spec: `specs/dauber-pi-skills-spec.md`, *Skill install (v0.1.19)*.
+
+- [ ] Move canonical skills `.pi/skills/` → `.agents/skills/`; bundle as `dauber/_bundled/skills`; CI lint path; remove the one Pi-specific mention
+- [ ] `dauber skills install [--claude] [--force] [--dry-run]` into the course repo only (never home); manifest `.agents/skills/.dauber-skills.json`; `metadata.dauber-version` stamped at install
+- [ ] Upgrade semantics: replace unmodified, remove dropped, protect local edits, never touch non-dauber skills
+- [ ] `--claude`: per-skill relative symlinks in `.claude/skills/`
+- [ ] `dauber skills status`; stale-skill warning on stderr for every command (opt-out); same report in `context.py`
+- [ ] `commands install` deprecated alias for one release; delete `.claude/commands/`
+- [ ] Committing installed skills left to the user (documented, not enforced)
+- [ ] Verify in Pi and one Claude Code session; wheel smoke test
+
 ### v0.2.0: Agent Skill Reset (PLANNED)
 
 Includes Pi skills batch 3 (S2 `canvas-assess`, S4 `canvas-snapshot`, S5 `canvas-dates`, S6 `canvas-rubrics`, S9 `canvas-quiz-reports`) and removal of all remaining legacy skills.
@@ -456,9 +469,9 @@ Includes Pi skills batch 3 (S2 `canvas-assess`, S4 `canvas-snapshot`, S5 `canvas
 - [ ] Remove or stop bundling thin CLI wrappers with little added value
 - [ ] Make CLI complete, safe, file-friendly, and scriptable; treat skills as
       optional harness adapters rather than primary product API
-- [ ] Replace independently maintained Claude/Pi copies with one canonical
-      source: `.pi/skills/` is now canonical; decide whether Claude installs the
-      same directories to `.claude/skills/` or keeps generated slash commands
+- [x] Replace independently maintained Claude/Pi copies with one canonical
+      source: moved to v0.1.19 (`.agents/skills/`, repo-local install, Claude symlinks)
+- [ ] Remove the deprecated `commands install` alias
 - [ ] Add CI smoke tests for every embedded `dauber` command invocation
 - [ ] Repair all positional-course invocations to use `--course`
 

@@ -570,11 +570,23 @@ Announcement CLI operations:
   `canvas-course-setup`; see spec for per-skill notes and acceptance criteria.
 - Each removes the legacy Pi skill it replaces in the same change.
 
+### v0.1.19: Repo-Local Skill Install
+
+- Canonical tree `.agents/skills/` (moved from `.pi/skills/`); hatch
+  `force-include` maps it to `dauber/_bundled/skills`; `.claude/commands/`
+  deleted.
+- New `cli/skills.py` (`skills_app`: `install`, `status`) and a small core
+  module for project-root resolution, manifest read/write, and hashing
+  (pure file I/O, no service layer, like `cli/config.py`).
+- Stale check in the root callback: reads the manifest only, writes to
+  stderr, skipped for `skills`/`config`/`--version`/`--help` and when
+  `DAUBER_NO_SKILL_CHECK=1` or `skill_check = false`.
+- `cli/commands.py` becomes a deprecated alias (removed in v0.2.0).
+- Design: `specs/dauber-pi-skills-spec.md`, *Skill install (v0.1.19)*.
+
 ### v0.2.0: Agent Skill Reset
 
-- `.pi/skills/` is the canonical source (decided 2026-12-03). Open: install the
-  same directories to `.claude/skills/` for Claude Code, or keep generating
-  `.claude/commands/` slash commands.
+- Canonical source and Claude adapters settled in v0.1.19.
 - Retain multi-step workflows requiring judgment or coordination; remove thin
   wrappers around one or two CLI calls.
 - Add a CI test that discovers embedded `dauber` commands and verifies their
@@ -679,4 +691,7 @@ Announcement CLI operations:
 | 2026-12-03 | Assignment spec as TOML front matter (`+++`) | `tomllib` is stdlib; YAML would add a dependency to every course repo's skill run | YAML front matter (PyYAML needed); sidecar spec files (two files per assignment) |
 | 2026-12-03 | Skill helper scripts tested as subprocesses with stub `dauber`/`pandoc` on PATH | Exercises the real argv contract and guard ordering without Canvas; the same harness serves every batch-2 script | Import scripts as modules (misses PATH/argv behavior); live-only testing (slow, needs credentials) |
 | 2026-12-03 | Table/plain output renders values as literal text | Rich treated `[...]` in titles as markup and dropped it (e.g. `[dauber-test]`, Canvas template `[Title Here]`). | Escape per call site (easy to miss) |
+| 2026-12-06 | Skills install into the course repo only, at `.agents/skills/`, with per-skill `.claude/skills/` symlinks on request | User decision. Pi and Codex read `.agents/skills/`; Claude Code follows symlinked skill folders. One source, no per-harness edits. Global installs clash with dotfile-managed harness configs, and a repo install pins skills to the dauber version that set them up | Global install to each harness's home folder (dotfile conflicts); per-harness copies (duplicate editing); keep `.claude/commands/` (stale, separate source) |
+| 2026-12-06 | Stale skills detected through an install manifest (version + per-skill hashes), checked by every command on stderr | Hashes catch local edits and dropped skills, which a version string alone cannot; stamping the version at install keeps the source tree free of per-release edits. stderr keeps JSON output clean | Hand-maintained version in each SKILL.md (edit every release); check only in `context.py` (missed when no skill runs); auto-reinstall (overwrites local edits) |
+| 2026-12-06 | Committing installed skills is the user's choice | Both are valid: committing makes clones work immediately; ignoring keeps course repos lean. The stale check covers either | Force-commit or auto-gitignore |
 | 2026-12-03 | Port spa282 `canvas-announcements` and remove legacy `discuss-announce` Pi skill | Ported skill has preview/approval/duplicate safeguards and real-use validation; two announcement skills would compete for routing. Claude command left untouched until v0.2.0. | Repair `discuss-announce` in place (weaker design, stale paths) |

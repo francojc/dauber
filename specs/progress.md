@@ -1,14 +1,14 @@
 # Development Project Progress
 
 **Project:** dauber
-**Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
-**Last Updated:** 2026-12-03
+**Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.1.19 (repo-local skill install), then v0.2.0 (batch 3)
+**Last Updated:** 2026-12-06
 
 ## Current Status Overview
 
 ### Development Phase
 
-- **Current Phase:** between releases; next v0.2.0 – agent skill reset (batch 3 skills, legacy removal, Claude adapter decision)
+- **Current Phase:** v0.1.19 – repo-local skill install (`.agents/skills/`, manifest + stale check, Claude symlinks); then v0.2.0 – batch 3 skills and legacy removal
 - **Phase Progress:** v0.1.17 (credential command, announcement operations, Pi skills batch 2) and v0.1.18 (audit logs in `dauber/logs/`) released to PyPI 2026-12-03. v0.2.0 not started. Skill roadmap in `specs/dauber-pi-skills-spec.md`.
 - **Overall Project Progress:** Phases 0–6 + v0.1.0–v0.1.18 milestones
   complete; published on PyPI as 0.1.8, 0.1.9, 0.1.11–0.1.13, 0.1.15
@@ -252,7 +252,8 @@ upstream by the 0.1.11 PyPI publish.
 - [x] v0.1.16: Skill packaging fix + Pi skills batch 1 (`dauber`, `canvas-announcements`) – published 2026-12-03
 - [x] v0.1.17 (published 2026-12-03): Credential command (`canvas_api_key_command`, e.g. `pass`) + announcement operations (`--message-file`, scheduling/locking, richer outputs, `message_html`) + clean missing-credential error + `config show --format json` + Pi skills batch 2 — `canvas-pages`, `canvas-gradebook-sync`, `canvas-assignments`, `canvas-course-setup`
 - [x] v0.1.18 (published 2026-12-03): Audit logs in `dauber/logs/`
-- [ ] v0.2.0: Agent skill reset — batch 3 skills (`canvas-assess`, `canvas-snapshot`, `canvas-dates`, `canvas-rubrics`, `canvas-quiz-reports`), legacy removal, Claude adapter decision, CI command smoke tests
+- [ ] v0.1.19: Repo-local skill install — `.agents/skills/` canonical, `dauber skills install [--claude]` / `status`, manifest with version + hashes, stale-skill warning, `.claude/commands/` retired
+- [ ] v0.2.0: Agent skill reset — batch 3 skills (`canvas-assess`, `canvas-snapshot`, `canvas-dates`, `canvas-rubrics`, `canvas-quiz-reports`), legacy removal, CI command smoke tests
 - [x] 0.1.0 release (tagged)
 - [x] Phase 6: Polish (shell completion, README, docs) -- complete
 - [x] v0.1.10: Pyright type-checking + CI, module-item validation fixes, sandbox CRUD verification — complete
@@ -373,7 +374,7 @@ upstream by the 0.1.11 PyPI publish.
 
 ### In Progress
 
-- (none; v0.2.0 not started)
+- v0.1.19 repo-local skill install: design recorded 2026-12-06 (skills spec, *Skill install*); implementation next
 
 ### Planned
 
@@ -497,7 +498,8 @@ v0.1.17 shipped. Spec for what comes next: `specs/dauber-pi-skills-spec.md` (bat
 - [ ] Push spa282 (user's call)
 - [ ] First real scheduled announcement in spa282 (live use of `--post-at`)
 - [x] Audit log location decided (user, 2026-12-03) and shipped as v0.1.18: `dauber/logs/`
-- [ ] Decide Claude adapters before batch 3: recommendation is to install the same skill folders into `.claude/skills/` (see skills spec); verify `<skill-dir>` resolution in a real Claude Code session first
+- [x] Claude adapters decided (2026-12-06): repo-local `.agents/skills/` + per-skill `.claude/skills/` symlinks; ships in v0.1.19
+- [ ] v0.1.19: move skills to `.agents/skills/`; `dauber skills install/status`; stale check; deprecate `commands install`; verify in Pi and Claude Code
 
 ### Medium-term Goals (Next Few Sessions)
 
@@ -508,9 +510,8 @@ v0.1.17 shipped. Spec for what comes next: `specs/dauber-pi-skills-spec.md` (bat
 
 ### Decisions Needed
 
-- Claude Code: install the same skill directories to `.claude/skills/`, or keep generated slash commands (v0.2.0)?
+- Resolved 2026-12-06: skills install into the course repo only (`.agents/skills/`, Claude symlinks on request); committing them is the user's call; install redesign ships as v0.1.19.
 - Resolved 2026-12-03: audit logs go in one `dauber/logs/` per course repo (shipped v0.1.18).
-- Open: Claude adapters – recommendation recorded in the skills spec, pending two checks in a real Claude Code session.
 - Resolved 2026-12-03: release mapping – v0.1.16 = packaging fix + batch 1; announcement ops + credential command → v0.1.17; batch 2 → v0.1.18; revised same day: batch 2 folded into v0.1.17.
 - Resolved 2026-12-03: `discussions show` gains a `message_html` field (not a `--raw` flag).
 - Resolved 2026-12-03: credentials stay env-first, with a configurable command fallback (`pass`).
@@ -521,7 +522,9 @@ v0.1.17 shipped. Spec for what comes next: `specs/dauber-pi-skills-spec.md` (bat
 
 ### Next Release
 
-v0.2.0: agent skill reset – batch 3 skills, legacy removal, Claude adapter decision, CI smoke tests for embedded commands.
+v0.1.19: repo-local skill install (`.agents/skills/`, manifest + stale check, Claude symlinks, `.claude/commands/` retired).
+
+Then v0.2.0: agent skill reset – batch 3 skills, legacy removal, CI smoke tests for embedded commands.
 
 ### Release History
 
