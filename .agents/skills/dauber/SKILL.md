@@ -97,7 +97,7 @@ Further rules:
 
 ## 8. Project-specific context
 
-Course repos may keep their own notes (IDs, rubric criterion order, folder layout) in `AGENTS.md`, READMEs, or a local `.pi/skills/`. Read them; they take precedence over generic defaults here but never over the safety rules in sections 2, 4, and 7.
+Course repos may keep their own notes (IDs, rubric criterion order, folder layout) in `AGENTS.md`, READMEs, or project-specific skills (`.agents/skills/`, `.pi/skills/`, `.claude/skills/`). Read them; they take precedence over generic defaults here but never over the safety rules in sections 2, 4, and 7.
 
 ## 9. Audit logs
 
