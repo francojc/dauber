@@ -26,11 +26,11 @@ You do not need to be a programmer to use it. You need a terminal, Python, and a
   - [discussions](#dauber-discussions)
   - [quizzes](#dauber-quizzes)
   - [config](#dauber-config)
-  - [commands](#dauber-commands)
+  - [skills](#dauber-skills)
 - [Configuration](#configuration)
 - [Output formats](#output-formats)
 - [Anonymizing student data](#anonymizing-student-data)
-- [AI skill commands](#ai-skill-commands)
+- [Agent skills](#agent-skills)
 - [Shell completions](#shell-completions)
 - [Development](#development)
 
@@ -527,24 +527,24 @@ dauber config show                # show merged config and sources
 
 ---
 
-### `dauber commands`
+### `dauber skills`
 
-Install bundled AI skill commands for Claude Code or Pi.
+Install dauber's agent skills into a course repo, and check whether they match this version of dauber.
 
 ```text
-dauber commands install [--overwrite] [--local]
-dauber commands install --pi [--overwrite]
-dauber commands install --pi --global [--overwrite]
+dauber skills install [--claude] [--force] [--dry-run] [--dir PATH]
+dauber skills status
 ```
 
-| Invocation | Target |
+| Invocation | Effect |
 |---|---|
-| `dauber commands install` | `~/.claude/commands/` |
-| `dauber commands install --local` | `./.claude/commands/` |
-| `dauber commands install --pi` | `./.pi/skills/` |
-| `dauber commands install --pi --global` | `~/.pi/agent/skills/` |
+| `dauber skills install` | Copy the skills to `<repo>/.agents/skills/` (read by Pi and Codex) |
+| `dauber skills install --claude` | Also link each skill into `<repo>/.claude/skills/` for Claude Code |
+| `dauber skills install --dry-run` | Show what would change; write nothing |
+| `dauber skills install --force` | Overwrite skills you edited, or same-named skills dauber did not install |
+| `dauber skills status` | Compare installed skills with this dauber; list old copies elsewhere |
 
-Use `--overwrite` to replace existing files.
+`<repo>` is the nearest folder with `dauber/config.toml`, else the git root. dauber never writes skills into your home folder. See [Agent skills](#agent-skills).
 
 ---
 
@@ -636,34 +636,38 @@ Affected commands:
 
 ---
 
-## AI skill commands
+## Agent skills
 
-Some workflows need multiple `dauber` commands plus judgment, drafting, or normalization. `dauber commands install` copies ready-made skills for Claude Code or Pi.
+Some workflows need several `dauber` commands plus judgment, drafting, or review. dauber ships them as [Agent Skills](https://agentskills.io): folders with a `SKILL.md` plus helper scripts. One copy works in every harness that reads the standard location.
 
-Install for Claude Code:
-
-```bash
-dauber commands install
-```
-
-Install for Pi in current project:
+Install them into a course repo:
 
 ```bash
-dauber commands install --pi
+cd ~/courses/spa282
+dauber skills install            # → .agents/skills/  (Pi, Codex)
+dauber skills install --claude   # also → .claude/skills/ links (Claude Code)
 ```
 
-Install for Pi globally (`~/.pi/agent/skills/`):
+| Harness | Reads |
+|---|---|
+| Pi | `.agents/skills/` |
+| Codex | `.agents/skills/` |
+| Claude Code | `.claude/skills/` – `--claude` adds one relative symlink per skill to `.agents/skills/` |
 
-```bash
-dauber commands install --pi --global
-```
+**Upgrades.** After upgrading dauber, run `dauber skills install` again. It replaces skills you have not changed, removes skills a release dropped, leaves your own skills alone, and stops if you edited one of dauber's skills (use `--force` to overwrite). Once a repo has Claude links, upgrades keep them.
 
-Pi skills include their helper scripts and reference files. The workflow skills:
+**Stale skills.** `.agents/skills/.dauber-skills.json` records the dauber version that installed the skills. When it differs from the dauber you run, every command prints a one-line notice on stderr (never stdout, so `--format json` stays clean). Turn it off with `DAUBER_NO_SKILL_CHECK=1` or `skill_check = false` in config.
 
-| Pi skill | What it does |
+**Commit or not – your call.** Commit `.agents/skills/` (and `.claude/skills/`) so clones work immediately, or add them to `.gitignore` and run `dauber skills install` in each clone.
+
+**Moving from 0.1.18 or earlier.** Remove old dauber skills from `~/.pi/agent/skills/`, `./.pi/skills/`, and `~/.claude/commands/`; `dauber skills status` lists the skill folders it finds (not the Claude command files). `dauber commands install --pi` still works for one release as an alias.
+
+The workflow skills:
+
+| Skill | What it does |
 |---|---|
 | `dauber` | Core conventions loaded before any Canvas task: config preflight (`scripts/context.py`), credentials, read vs. write commands, Markdown → HTML, FERPA, preview → approval → confirm write protocol |
-| `canvas-announcements` | Dated Markdown (`_anuncios/YYYY-MM-DD-name.md`) → Pandoc HTML → preview → approved publish (immediate or scheduled with `--post-at`), with duplicate checks and a `.canvas-announcements.jsonl` audit log |
+| `canvas-announcements` | Dated Markdown (`_anuncios/YYYY-MM-DD-name.md`) → Pandoc HTML → preview → approved publish (immediate or scheduled with `--post-at`), with duplicate checks and an audit log (`dauber/logs/announcements.jsonl`) |
 | `canvas-pages` | Markdown/HTML file → Canvas page, created once and then updated in place (`dauber/logs/pages.jsonl`, keyed by `page_id`), text-diff preview, unpublished by default, optional module placement |
 | `canvas-assignments` | Markdown instructions + TOML front matter (points, group, dates, types, rubric) → assignment created once, then updated in place; field-by-field change preview; rubric attached for grading |
 | `canvas-gradebook-sync` | External gradebook CSV → email join → per-assignment dry run with a plan id → apply only the approved plan; drift, grade-decrease, and unpublished-assignment guards; audit log with Canvas user IDs only |
@@ -671,23 +675,7 @@ Pi skills include their helper scripts and reference files. The workflow skills:
 
 **Audit logs.** Workflow skills append JSONL records to `dauber/logs/` in your course repo: `announcements.jsonl`, `pages.jsonl`, `assignments.jsonl`, and `setup.jsonl` (commit these), plus `gradebook/sync-<time>.jsonl` (grades per Canvas user ID; keep out of git – `canvas-course-setup` adds it to `.gitignore`). Records are keyed by the source file's path relative to the repo root. Logs that 0.1.17 wrote next to source files are imported automatically on the next write.
 
-The other Pi skills mirror the Claude Code commands below and are being migrated to the same conventions.
-
-Claude Code commands:
-
-| Skill | What it does |
-|---|---|
-| `/assess:setup` | Fetch submissions and rubric into local assessment file |
-| `/assess:ai-pass` | Draft AI rubric assessments |
-| `/assess:refine` | Normalize scores across cohort |
-| `/assess:submit` | Submit approved grades to Canvas |
-| `/assignments:create` | Guided assignment creation |
-| `/rubrics:create` | Guided rubric creation/import and attachment |
-| `/discuss:announce` | Draft and post announcement |
-| `/content:publish` | Publish Markdown/HTML as Canvas page |
-| `/grading:overview` | Analyze grade distribution and missing submissions |
-| `/course:overview` | Show course status dashboard |
-| `/course:setup` | First-time course setup |
+Older skills (`assess-*`, `course-overview`, `grading-overview`, `rubrics-create`) still ship and are being replaced in v0.2.0.
 
 ---
 

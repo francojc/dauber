@@ -13,6 +13,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Stale-skill notice: every dauber command prints one line to stderr when the repo's skills come from an older or newer dauber, or when old dauber skills in `./.pi/skills/` would shadow them in Pi. stdout (and `--format json`) is untouched. Skipped for `skills`, `config`, `commands`, and `--help`; turn off with `DAUBER_NO_SKILL_CHECK=1` or `skill_check = false` in global or local config.
 - The `dauber` skill's `context.py` reports the installed skills version against the dauber on PATH and warns on a mismatch.
 
+### Deprecated
+
+- `dauber commands install` is hidden and will be removed in v0.2.0. `--pi` runs `dauber skills install` (`--overwrite` maps to `--force`). The other forms (`--global`, Claude commands by default or `--local`) exit 1 with a pointer to `skills install`; dauber no longer writes skills into your home folder.
+
+### Removed
+
+- `.claude/commands/` (11 legacy slash commands) is no longer shipped. Claude Code reads the same skills through `dauber skills install --claude`. Delete old copies from `~/.claude/commands/` (`assess/`, `assignments/`, `content/`, `course/`, `discuss/`, `grading/`, `rubrics/`).
+
 ### Fixed
 
 - `dauber config init` and `config global` no longer drop config keys they do not prompt for (such as `skill_check`) when rewriting the file.

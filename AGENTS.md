@@ -21,18 +21,12 @@ tests/
 ├── services/     # Service tests — mock at CanvasClient level
 └── cli/          # CLI tests — mock at service level, use CliRunner
 
-.claude/commands/  # Claude Code slash-command format
-├── assess/        # Rubric-based grading pipeline (setup, ai-pass, refine, submit)
-├── assignments/   # Assignment creation workflows
-├── content/       # Local-to-Canvas content publishing
-├── course/        # Course setup and status dashboard
-├── discuss/       # Announcement drafting and posting
-└── grading/       # Grade distribution analysis
-
 .agents/skills/    # Agent Skills, canonical source for every harness (dirs with
                    # SKILL.md + scripts/references); Pi and Codex read it directly.
                    # Bundled into the wheel at dauber/_bundled/skills via pyproject
                    # force-include. Keep skill text harness-neutral (no .pi/.claude paths).
+                   # Users install them per course repo with `dauber skills install`
+                   # (core/skills.py: manifest, upgrade plan, Claude links, stale check).
                    # `dauber` = shared core; workflow skills reference it.
                    # Skill helper scripts log to <project>/dauber/logs/ (gradebook/ is
                    # gitignored); tests in tests/skills/ use a stub `dauber`.
