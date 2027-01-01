@@ -2,7 +2,7 @@
 
 **Project:** dauber
 **Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.1.19 (repo-local skill install), then v0.2.0 (batch 3)
-**Last Updated:** 2026-12-06
+**Last Updated:** 2027-01-01
 
 ## Project Overview
 
@@ -446,18 +446,18 @@ User decision: separate logs folder. Spec: `specs/dauber-pi-skills-spec.md`, *Au
 - [x] `canvas-course-setup` gitignores `dauber/logs/gradebook/`; `context.py` reports the folder and warns when not ignored
 - [x] Docs: skills, README, AGENTS.md, CHANGELOG; 8 new tests (74 in `tests/skills/`); live run in sandbox `23788`
 
-### v0.1.19: Repo-Local Skill Install (PLANNED)
+### v0.1.19: Repo-Local Skill Install (IMPLEMENTED – release pending)
 
 User decision 2026-12-06. Spec: `specs/dauber-pi-skills-spec.md`, *Skill install (v0.1.19)*.
 
-- [ ] Move canonical skills `.pi/skills/` → `.agents/skills/`; bundle as `dauber/_bundled/skills`; CI lint path; remove the one Pi-specific mention
-- [ ] `dauber skills install [--claude] [--force] [--dry-run]` into the course repo only (never home); manifest `.agents/skills/.dauber-skills.json`; `metadata.dauber-version` stamped at install
-- [ ] Upgrade semantics: replace unmodified, remove dropped, protect local edits, never touch non-dauber skills
-- [ ] `--claude`: per-skill relative symlinks in `.claude/skills/`
-- [ ] `dauber skills status`; stale-skill warning on stderr for every command (opt-out); same report in `context.py`
-- [ ] `commands install` deprecated alias for one release; delete `.claude/commands/`
-- [ ] Committing installed skills left to the user (documented, not enforced)
-- [ ] Verify in Pi and one Claude Code session; wheel smoke test
+- [x] Move canonical skills `.pi/skills/` → `.agents/skills/`; bundle as `dauber/_bundled/skills`; CI lint path; remove the one Pi-specific mention
+- [x] `dauber skills install [--claude] [--force] [--dry-run]` into the course repo only (never home); manifest `.agents/skills/.dauber-skills.json`; `metadata.dauber-version` stamped at install
+- [x] Upgrade semantics: replace unmodified, remove dropped, protect local edits, never touch non-dauber skills
+- [x] `--claude`: per-skill relative symlinks in `.claude/skills/`
+- [x] `dauber skills status`; stale-skill warning on stderr for every command (opt-out); same report in `context.py`
+- [x] `commands install` deprecated alias for one release; delete `.claude/commands/`
+- [x] Committing installed skills left to the user (documented, not enforced)
+- [x] Verify in Pi and one Claude Code session; wheel smoke test
 
 ### v0.2.0: Agent Skill Reset (PLANNED)
 

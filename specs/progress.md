@@ -505,7 +505,7 @@ v0.1.17 shipped. Spec for what comes next: `specs/dauber-pi-skills-spec.md` (bat
 - [x] Audit log location decided (user, 2026-12-03) and shipped as v0.1.18: `dauber/logs/`
 - [x] Claude adapters decided (2026-12-06): repo-local `.agents/skills/` + per-skill `.claude/skills/` symlinks; ships in v0.1.19
 - [x] v0.1.19: move skills to `.agents/skills/`; `dauber skills install/status`; stale check; deprecate `commands install`; verify in Pi and Claude Code
-- [ ] v0.1.19 release: version bump (`pyproject.toml`, `src/dauber/__init__.py`, `uv.lock`) and CHANGELOG section; tick v0.1.19 in `specs/planning.md`; push, PR, green CI, merge, tag, confirm PyPI
+- [ ] v0.1.19 release (version, CHANGELOG, and planning done 2027-01-01): push, PR, green CI, merge, tag, confirm PyPI
 
 ### Medium-term Goals (Next Few Sessions)
 

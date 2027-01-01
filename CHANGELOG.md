@@ -3,7 +3,9 @@
 All notable changes to dauber are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.1.19] - 2027-01-01
+
+Skills install into the course repo, with upgrade tracking.
 
 ### Added
 
@@ -24,7 +26,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ### Fixed
 
 - `dauber config init` and `config global` no longer drop config keys they do not prompt for (such as `skill_check`) when rewriting the file.
-- An unreadable skills manifest now gets advice that works: restore it, or run `dauber skills install --force` (which overwrites local edits). The notice used to suggest a plain `skills install`, which blocks every skill in that state.
 
 ### Changed
 
@@ -413,6 +414,7 @@ Initial release. Full Canvas LMS CLI for instructor workflows.
 - `--test` flag for Canvas API connectivity check
 - 234 tests passing across services and CLI layers
 
+[0.1.19]: https://github.com/francojc/dauber/compare/v0.1.18...v0.1.19
 [0.1.18]: https://github.com/francojc/dauber/compare/v0.1.17...v0.1.18
 [0.1.17]: https://github.com/francojc/dauber/compare/v0.1.16...v0.1.17
 [0.1.16]: https://github.com/francojc/dauber/compare/v0.1.15...v0.1.16
