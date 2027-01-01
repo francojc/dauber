@@ -466,9 +466,16 @@ def stale_warnings(start: Path, version: str) -> list[str]:
     manifest = read_manifest(project)
     if manifest is not None:
         installed = manifest.get("dauber_version")
-        if manifest.get("error") or not isinstance(installed, str):
+        if manifest.get("error"):
+            # Without recorded hashes a plain install blocks every skill.
             out.append(
                 f"dauber: skills manifest is unreadable ({manifest_path(project)}); "
+                "restore it, or run `dauber skills install --force` to reinstall "
+                "(overwrites local edits to dauber skills)"
+            )
+        elif not isinstance(installed, str):
+            out.append(
+                f"dauber: skills manifest has no version ({manifest_path(project)}); "
                 "run `dauber skills install`"
             )
         elif version_tuple(installed) < version_tuple(version):

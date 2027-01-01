@@ -97,8 +97,12 @@ def skills_install(
     plan = sk.plan_install(src, project, __version__, force=force)
 
     prev = plan.previous_version
+    manifest_error = (sk.read_manifest(project) or {}).get("error")
     header = f"Skills: {project / sk.SKILLS_DIR}  (dauber {__version__}"
-    header += f", installed {prev})" if prev else ", new install)"
+    if manifest_error:
+        header += ", installed version unknown)"
+    else:
+        header += f", installed {prev})" if prev else ", new install)"
     typer.echo(header)
     for a in plan.changes:
         typer.echo(f"  {a.name:<24} {_ACTION_LABELS[a.action]}")
@@ -110,6 +114,15 @@ def skills_install(
         typer.echo(
             f"\n{len(plan.blocked)} skill(s) blocked; nothing written.", err=True
         )
+        if manifest_error:
+            typer.echo(
+                f"Cause: {manifest_error}\n"
+                "dauber cannot tell its own skills from edited ones. Restore the "
+                "manifest (e.g. from git), or\nrerun with --force to reinstall; that "
+                "overwrites local edits to dauber skills. Add --claude\nif this repo "
+                "uses Claude links.",
+                err=True,
+            )
         raise typer.Exit(0 if dry_run else 1)
     if dry_run:
         typer.echo("\nDry run; nothing written.")
