@@ -2,7 +2,7 @@
 
 **Project:** dauber
 **Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.1.19 (repo-local skill install), then v0.2.0 (batch 3)
-**Last Updated:** 2026-12-06
+**Last Updated:** 2027-01-01
 
 ## Current Status Overview
 
@@ -308,7 +308,7 @@ upstream by the 0.1.11 PyPI publish.
 - **Critical:** 0
 - **High:** 0 (`commands install` on PyPI installs fixed in v0.1.16)
 - **Medium:** 0
-- **Low:** 0 (config JSON, `message_html`, credential traceback, bracket rendering fixed in v0.1.17)
+- **Low:** 0 (misleading corrupt-manifest advice fixed 2027-01-01 for v0.1.19; config JSON, `message_html`, credential traceback, bracket rendering fixed in v0.1.17)
 
 ## Feature Progress
 
@@ -374,7 +374,12 @@ upstream by the 0.1.11 PyPI publish.
 
 ### In Progress
 
-- v0.1.19 repo-local skill install: design recorded 2026-12-06 (skills spec, *Skill install*); implementation next
+- v0.1.19 repo-local skill install: implemented on `feat/skills-install` (4 commits, `25fb770`; not merged or pushed). Verified 2027-01-01 from built wheels in clean environments outside the checkout, with a mock 0.1.19 wheel for upgrades:
+  - Install: 13 skills bundled and installed; dry run writes nothing; rerun is a no-op; nothing written to home; `--claude` links resolve
+  - Upgrade: unmodified skills replaced, dropped skills and their links removed; local edits block the whole upgrade with nothing written; `--force` overrides; non-dauber skills untouched
+  - Warnings: older, newer, legacy `.pi/skills/`, and corrupt-manifest notices go to stderr only; `DAUBER_NO_SKILL_CHECK=1` and local `skill_check = false` silence them
+  - Discovery: all 13 project skills listed by Pi 1.12.0 and Claude Code 2.1.358 (discovery only; no skill workflow was run). Codex not checked
+  - Unit tests: 552 passing (after the corrupt-manifest fix); Ruff and Pyright clean; 7 live integration tests not run
 
 ### Planned
 
@@ -499,7 +504,8 @@ v0.1.17 shipped. Spec for what comes next: `specs/dauber-pi-skills-spec.md` (bat
 - [ ] First real scheduled announcement in spa282 (live use of `--post-at`)
 - [x] Audit log location decided (user, 2026-12-03) and shipped as v0.1.18: `dauber/logs/`
 - [x] Claude adapters decided (2026-12-06): repo-local `.agents/skills/` + per-skill `.claude/skills/` symlinks; ships in v0.1.19
-- [ ] v0.1.19: move skills to `.agents/skills/`; `dauber skills install/status`; stale check; deprecate `commands install`; verify in Pi and Claude Code
+- [x] v0.1.19: move skills to `.agents/skills/`; `dauber skills install/status`; stale check; deprecate `commands install`; verify in Pi and Claude Code
+- [ ] v0.1.19 release: version bump (`pyproject.toml`, `src/dauber/__init__.py`, `uv.lock`) and CHANGELOG section; tick v0.1.19 in `specs/planning.md`; push, PR, green CI, merge, tag, confirm PyPI
 
 ### Medium-term Goals (Next Few Sessions)
 
