@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from click import unstyle
 from typer.testing import CliRunner
 
 from dauber.cli.app import app
@@ -55,6 +56,6 @@ def test_retired_targets_exit_with_pointer(course, args, tmp_path):
 
 def test_hidden_from_top_level_help():
     result = runner.invoke(app, ["--help"])
-    listed = re.findall(r"^│ (\w+) ", result.output, re.MULTILINE)
+    listed = re.findall(r"^│ (\w+) ", unstyle(result.output), re.MULTILINE)
     assert "skills" in listed
     assert "commands" not in listed
