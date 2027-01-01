@@ -206,3 +206,35 @@ def test_notice_opt_out_local_config(check_env):
     _manifest(check_env["course"], "0.1.19")
     (check_env["course"] / "dauber" / "config.toml").write_text("skill_check = false\n")
     assert "repo skills" not in _notice()[1]
+
+
+def test_notice_for_corrupt_manifest_gives_working_remedy(check_env):
+    _manifest(check_env["course"], "0.1.19")
+    path = check_env["course"] / ".agents" / "skills" / ".dauber-skills.json"
+    path.write_text("{broken")
+    _, err = _notice()
+    assert "manifest is unreadable" in err
+    assert "`dauber skills install --force`" in err
+    assert "overwrites local edits" in err
+
+
+def test_install_with_corrupt_manifest_explains_and_force_recovers(env):
+    runner.invoke(app, ["skills", "install"])
+    dst = env["course"] / ".agents" / "skills"
+    manifest = dst / ".dauber-skills.json"
+    manifest.write_text("{broken")
+    edited = dst / "dauber" / "SKILL.md"
+    edited.write_text("my edit\n")
+
+    result = runner.invoke(app, ["skills", "install"])
+    assert result.exit_code == 1
+    assert "unreadable manifest" in result.stderr
+    assert "--force" in result.stderr
+    assert "new install" not in result.output
+    assert edited.read_text() == "my edit\n"
+    assert manifest.read_text() == "{broken"
+
+    result = runner.invoke(app, ["skills", "install", "--force"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(manifest.read_text())["dauber_version"] == "0.1.19"
+    assert runner.invoke(app, ["skills", "install"]).exit_code == 0
