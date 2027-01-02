@@ -1,8 +1,8 @@
 # Development Project Planning
 
 **Project:** dauber
-**Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.1.19 (repo-local skill install), then v0.2.0 (batch 3)
-**Last Updated:** 2027-01-01
+**Status:** v0.1.19 published to PyPI (2027-01-02 UTC); next (proposed): v0.1.20 (repair legacy skills + CI command check), then v0.2.0 (batch 3)
+**Last Updated:** 2027-01-02
 
 ## Project Overview
 
@@ -446,7 +446,7 @@ User decision: separate logs folder. Spec: `specs/dauber-pi-skills-spec.md`, *Au
 - [x] `canvas-course-setup` gitignores `dauber/logs/gradebook/`; `context.py` reports the folder and warns when not ignored
 - [x] Docs: skills, README, AGENTS.md, CHANGELOG; 8 new tests (74 in `tests/skills/`); live run in sandbox `23788`
 
-### v0.1.19: Repo-Local Skill Install (IMPLEMENTED – release pending)
+### v0.1.19: Repo-Local Skill Install (COMPLETE – published 2027-01-02 UTC)
 
 User decision 2026-12-06. Spec: `specs/dauber-pi-skills-spec.md`, *Skill install (v0.1.19)*.
 
@@ -459,7 +459,19 @@ User decision 2026-12-06. Spec: `specs/dauber-pi-skills-spec.md`, *Skill install
 - [x] Committing installed skills left to the user (documented, not enforced)
 - [x] Verify in Pi and one Claude Code session; wheel smoke test
 
+### v0.1.20: Repair Legacy Skills (PROPOSED 2027-01-02 – awaiting decision)
+
+Why before v0.2.0: the 7 legacy skills are broken today, `canvas-assess` is planned last, and until then there is no working grading skill. The CI check also protects every batch 3 skill.
+
+- [ ] CI test: extract each `dauber` command from skill Markdown and check it against the Typer command tree (command, options, argument count) without running it; confirm it fails on the current skills first
+- [ ] Fix command syntax in the 7 legacy skills: global `--format json`, named `--course`, plain `dauber` instead of `uv run dauber`
+- [ ] Replace `/assess:*` references with skill names, and `.claude/assessments/` and `.claude/state/` with a gitignored `dauber/assessments/` (student data; check the `assess setup` default path and `canvas-course-setup` ignore entries together)
+- [ ] Sandbox `23788`: run `assess setup` → `update` → `submit` dry run with `[dauber-test]` content
+- [ ] No new skills and no redesign; `canvas-assess` still replaces `assess-*` in v0.2.0
+
 ### v0.2.0: Agent Skill Reset (PLANNED)
+
+Proposed order (2027-01-02): S4 `canvas-snapshot` (read-only; feeds the others) → S6 `canvas-rubrics` → S5 `canvas-dates` → S9 `canvas-quiz-reports` → S2 `canvas-assess` (grades, last). One PR per skill, each removing the legacy skill it replaces.
 
 Includes Pi skills batch 3 (S2 `canvas-assess`, S4 `canvas-snapshot`, S5 `canvas-dates`, S6 `canvas-rubrics`, S9 `canvas-quiz-reports`) and removal of all remaining legacy skills.
 
