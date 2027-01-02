@@ -16,7 +16,7 @@ from pypdf import PdfReader
 from dauber.core.client import CanvasClient
 from dauber.services import CanvasError
 from dauber.services.assignments import _strip_html
-from dauber.services.grading import submit_rubric_grade
+from dauber.services.grading import list_submissions, submit_rubric_grade
 
 
 def _extract_docx_text(data: bytes) -> str:
@@ -326,6 +326,21 @@ def load_assessment(file_path: str | Path) -> dict[str, Any]:
     return data
 
 
+def default_assessment_path(course_id: str, assignment_id: str) -> Path:
+    """Timestamped path in ``dauber/assessments/``, which git is told to ignore.
+
+    The files hold student work, so the folder carries its own ``.gitignore``
+    rather than relying on the repo's.
+    """
+    folder = Path("dauber") / "assessments"
+    folder.mkdir(parents=True, exist_ok=True)
+    ignore = folder / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text("# Student data: never commit.\n*\n", encoding="utf-8")
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    return folder / f"{course_id}_{assignment_id}_{ts}.json"
+
+
 def save_assessment(
     data: dict[str, Any],
     output_path: str | Path,
@@ -416,7 +431,21 @@ def get_assessment_stats(data: dict[str, Any]) -> dict[str, Any]:
     return stats
 
 
-async def submit_assessments(
+def check_target(data: dict[str, Any], course_id: str, assignment_id: str) -> None:
+    """Refuse to grade an assignment other than the one the file was built from."""
+    meta = data["metadata"]
+    for label, recorded, given in (
+        ("course", meta.get("course_id"), course_id),
+        ("assignment", meta.get("assignment_id"), assignment_id),
+    ):
+        if recorded and str(recorded) != str(given):
+            raise CanvasError(
+                f"Assessment file is for {label} {recorded}, not {given}. "
+                "Nothing was submitted."
+            )
+
+
+async def plan_submission(
     client: CanvasClient,
     course_id: str,
     assignment_id: str,
@@ -424,16 +453,22 @@ async def submit_assessments(
     *,
     only_approved: bool = True,
     overwrite_existing: bool = False,
-) -> dict[str, Any]:
-    """Submit assessments to Canvas via rubric grading.
+) -> dict[str, list[dict[str, Any]]]:
+    """Decide who would be graded, from the file and current Canvas grades.
 
-    Iterates through assessment entries, calling submit_rubric_grade
-    for each eligible student. Returns a summary of results.
+    Read-only. Students who already have a grade in Canvas are skipped unless
+    *overwrite_existing*; that includes resubmissions, which keep their score.
     """
-    submitted = []
-    skipped = []
-    failed = []
+    check_target(data, course_id, assignment_id)
+    current = {
+        str(s["user_id"]): s
+        for s in await list_submissions(
+            client, course_id, assignment_id, anonymize=True
+        )
+    }
 
+    eligible: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
     for entry in data["assessments"]:
         uid = str(entry["user_id"])
 
@@ -458,16 +493,68 @@ async def submit_assessments(
             skipped.append({"user_id": uid, "reason": "no rubric data"})
             continue
 
-        comment = entry.get("overall_comment") or None
+        canvas = current.get(uid, {})
+        score = canvas.get("score")
+        graded = canvas.get("workflow_state") == "graded" or score not in (None, "")
+        if graded and not overwrite_existing:
+            skipped.append(
+                {
+                    "user_id": uid,
+                    "reason": "already graded in Canvas",
+                    "canvas_score": score,
+                }
+            )
+            continue
 
+        eligible.append(
+            {
+                "user_id": uid,
+                "points": sum(float(r["points"]) for r in rubric_assessment.values()),
+                "canvas_score": score if graded else None,
+                "rubric_assessment": rubric_assessment,
+                "comment": entry.get("overall_comment") or None,
+            }
+        )
+
+    return {"eligible": eligible, "skipped": skipped}
+
+
+async def submit_assessments(
+    client: CanvasClient,
+    course_id: str,
+    assignment_id: str,
+    data: dict[str, Any],
+    *,
+    only_approved: bool = True,
+    overwrite_existing: bool = False,
+) -> dict[str, Any]:
+    """Submit assessments to Canvas via rubric grading.
+
+    Grades every student :func:`plan_submission` finds eligible. Because
+    already-graded students are skipped, a rerun only retries what failed.
+    """
+    plan = await plan_submission(
+        client,
+        course_id,
+        assignment_id,
+        data,
+        only_approved=only_approved,
+        overwrite_existing=overwrite_existing,
+    )
+    submitted = []
+    skipped = plan["skipped"]
+    failed = []
+
+    for item in plan["eligible"]:
+        uid = item["user_id"]
         try:
             result = await submit_rubric_grade(
                 client,
                 course_id,
                 assignment_id,
                 uid,
-                rubric_assessment,
-                comment=comment,
+                item["rubric_assessment"],
+                comment=item["comment"],
             )
             submitted.append(
                 {

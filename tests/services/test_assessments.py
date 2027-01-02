@@ -17,6 +17,7 @@ from dauber.services.assessments import (
     fetch_submissions_with_content,
     get_assessment_stats,
     load_assessment,
+    plan_submission,
     save_assessment,
     submit_assessments,
     update_assessment_record,
@@ -405,6 +406,75 @@ def test_get_assessment_stats_with_reviewed():
 # -- submit_assessments --
 
 
+def _canvas_sub(user_id, state="submitted", score=None):
+    return {"id": 501, "user_id": user_id, "workflow_state": state, "score": score}
+
+
+def _approved_data():
+    data = _sample_assessment_data()
+    update_assessment_record(
+        data,
+        10,
+        rubric_assessment={"_c1": {"points": 8}, "_c2": {"points": 7}},
+        reviewed=True,
+        approved=True,
+    )
+    return data
+
+
+@pytest.mark.parametrize(
+    "sub",
+    [
+        _canvas_sub(10, "graded", 12),
+        _canvas_sub(10, "graded", 0),
+        _canvas_sub(10, "submitted", 12),  # resubmitted after grading
+        _canvas_sub(10, "graded", None),  # complete/incomplete or excused
+    ],
+)
+async def test_submit_never_overwrites_existing_grade(client, sub):
+    client.get_paginated.return_value = [sub]
+    result = await submit_assessments(client, "1", "101", _approved_data())
+    assert result["total_submitted"] == 0
+    assert result["skipped"][0]["reason"] == "already graded in Canvas"
+    client.request.assert_not_called()
+
+
+async def test_submit_overwrites_only_when_asked(client):
+    client.get_paginated.return_value = [_canvas_sub(10, "graded", 12)]
+    client.request.return_value = {"id": 501, "user_id": 10, "score": 15}
+    result = await submit_assessments(
+        client, "1", "101", _approved_data(), overwrite_existing=True
+    )
+    assert result["total_submitted"] == 1
+
+
+@pytest.mark.parametrize("target", [("2", "101"), ("1", "999")])
+async def test_submit_refuses_other_course_or_assignment(client, target):
+    data = _approved_data()
+    data["metadata"].update(course_id="1", assignment_id="101")
+    with pytest.raises(CanvasError, match="Nothing was submitted"):
+        await submit_assessments(client, *target, data)
+    client.request.assert_not_called()
+
+
+async def test_submit_stops_if_current_grades_unreadable(client):
+    client.get_paginated.side_effect = httpx.HTTPStatusError(
+        "error",
+        request=httpx.Request("GET", "https://canvas.test/api/v1/x"),
+        response=httpx.Response(500, text="server error"),
+    )
+    with pytest.raises(CanvasError):
+        await submit_assessments(client, "1", "101", _approved_data())
+    client.request.assert_not_called()
+
+
+async def test_plan_submission_is_read_only(client):
+    client.get_paginated.return_value = [_canvas_sub(10)]
+    plan = await plan_submission(client, "1", "101", _approved_data())
+    assert [(e["user_id"], e["points"]) for e in plan["eligible"]] == [("10", 15.0)]
+    client.request.assert_not_called()
+
+
 async def test_submit_assessments_approved_only(client):
     data = _sample_assessment_data()
     update_assessment_record(
@@ -419,6 +489,7 @@ async def test_submit_assessments_approved_only(client):
         approved=True,
     )
 
+    client.get_paginated.return_value = [_canvas_sub(10)]
     client.request.return_value = {
         "id": 501,
         "user_id": 10,
