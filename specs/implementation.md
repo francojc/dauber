@@ -1,7 +1,7 @@
 # Development Implementation Details
 
 **Project:** dauber
-**Status:** v0.1.19 published to PyPI (2027-01-02 UTC); next (proposed): v0.1.20 (repair legacy skills + CI command check), then v0.2.0 (batch 3)
+**Status:** v0.1.19 published to PyPI (2027-01-02 UTC); next: v0.1.20 (legacy skill repair, grade-overwrite guard; release pending), then v0.2.0 (batch 3)
 **Last Updated:** 2027-01-02
 
 ## Architecture

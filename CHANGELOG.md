@@ -3,6 +3,28 @@
 All notable changes to dauber are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.20] - 2027-01-02
+
+Repairs the seven older skills and stops `assess submit` from overwriting grades.
+
+### Fixed
+
+- **`assess submit --confirm` overwrote existing Canvas grades.** The documented protection was never implemented, and a second run reposted grades and comments. Students who already have a grade in Canvas are now skipped, including those who resubmitted after grading. A rerun after a partial failure retries only the students who were not graded.
+- `assess submit` refuses a file that was built for a different course or assignment.
+- The `assess-*`, `course-overview`, `grading-overview`, and `rubrics-create` skills used command syntax dauber rejects, so none of them could run. They now use valid commands, no longer refer to retired slash commands, and no longer promise behaviour dauber does not have.
+- README examples that put `--format` after the subcommand.
+
+### Added
+
+- `assess submit --overwrite-graded` replaces existing grades on purpose.
+- Every `dauber` command written in a skill or the README is checked against the CLI in the test suite.
+
+### Changed
+
+- The `assess submit` dry run reads current Canvas grades (so it needs credentials), lists who would be graded and who is skipped, and supports `--format json`.
+- `assess setup` writes to `dauber/assessments/` instead of `.claude/assessments/` and adds a `.gitignore` there, because the files contain student work. Existing files stay where they are and still work.
+- The `assess-refine` skill no longer marks assessments as approved by default; approval is the instructor's.
+
 ## [0.1.19] - 2027-01-01
 
 Skills install into the course repo, with upgrade tracking.
@@ -414,6 +436,7 @@ Initial release. Full Canvas LMS CLI for instructor workflows.
 - `--test` flag for Canvas API connectivity check
 - 234 tests passing across services and CLI layers
 
+[0.1.20]: https://github.com/francojc/dauber/compare/v0.1.19...v0.1.20
 [0.1.19]: https://github.com/francojc/dauber/compare/v0.1.18...v0.1.19
 [0.1.18]: https://github.com/francojc/dauber/compare/v0.1.17...v0.1.18
 [0.1.17]: https://github.com/francojc/dauber/compare/v0.1.16...v0.1.17

@@ -1,7 +1,7 @@
 # Development Project Planning
 
 **Project:** dauber
-**Status:** v0.1.19 published to PyPI (2027-01-02 UTC); next (proposed): v0.1.20 (repair legacy skills + CI command check), then v0.2.0 (batch 3)
+**Status:** v0.1.19 published to PyPI (2027-01-02 UTC); next: v0.1.20 (legacy skill repair, grade-overwrite guard; release pending), then v0.2.0 (batch 3)
 **Last Updated:** 2027-01-02
 
 ## Project Overview
@@ -459,15 +459,16 @@ User decision 2026-12-06. Spec: `specs/dauber-pi-skills-spec.md`, *Skill install
 - [x] Committing installed skills left to the user (documented, not enforced)
 - [x] Verify in Pi and one Claude Code session; wheel smoke test
 
-### v0.1.20: Repair Legacy Skills (PROPOSED 2027-01-02 – awaiting decision)
+### v0.1.20: Repair Legacy Skills (IMPLEMENTED – release pending; approved 2027-01-02)
 
 Why before v0.2.0: the 7 legacy skills are broken today, `canvas-assess` is planned last, and until then there is no working grading skill. The CI check also protects every batch 3 skill.
 
-- [ ] CI test: extract each `dauber` command from skill Markdown and check it against the Typer command tree (command, options, argument count) without running it; confirm it fails on the current skills first
-- [ ] Fix command syntax in the 7 legacy skills: global `--format json`, named `--course`, plain `dauber` instead of `uv run dauber`
-- [ ] Replace `/assess:*` references with skill names, and `.claude/assessments/` and `.claude/state/` with a gitignored `dauber/assessments/` (student data; check the `assess setup` default path and `canvas-course-setup` ignore entries together)
-- [ ] Sandbox `23788`: run `assess setup` → `update` → `submit` dry run with `[dauber-test]` content
-- [ ] No new skills and no redesign; `canvas-assess` still replaces `assess-*` in v0.2.0
+- [x] CI test: extract each `dauber` command from skill Markdown and check it against the Typer command tree (command, options, argument count) without running it; confirm it fails on the current skills first
+- [x] Fix command syntax in the 7 legacy skills: global `--format json`, named `--course`, plain `dauber` instead of `uv run dauber`
+- [x] Replace `/assess:*` references with skill names, and `.claude/assessments/` and `.claude/state/` with a gitignored `dauber/assessments/` (student data; check the `assess setup` default path and `canvas-course-setup` ignore entries together)
+- [x] Sandbox `23788`: run `assess setup` → `update` → `submit` dry run with `[dauber-test]` content
+- [x] No new skills and no redesign; `canvas-assess` still replaces `assess-*` in v0.2.0
+- [x] Added during the work: `assess submit` skips students already graded in Canvas (the `overwrite_existing` parameter was accepted but ignored), `--overwrite-graded`, course/assignment check, dry run from live Canvas state
 
 ### v0.2.0: Agent Skill Reset (PLANNED)
 
@@ -484,8 +485,8 @@ Includes Pi skills batch 3 (S2 `canvas-assess`, S4 `canvas-snapshot`, S5 `canvas
 - [x] Replace independently maintained Claude/Pi copies with one canonical
       source: moved to v0.1.19 (`.agents/skills/`, repo-local install, Claude symlinks)
 - [ ] Remove the deprecated `commands install` alias
-- [ ] Add CI smoke tests for every embedded `dauber` command invocation
-- [ ] Repair all positional-course invocations to use `--course`
+- [x] Add CI smoke tests for every embedded `dauber` command invocation (v0.1.20)
+- [x] Repair all positional-course invocations to use `--course` (v0.1.20)
 
 ## Resources and Requirements
 

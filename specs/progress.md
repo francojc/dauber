@@ -1,14 +1,14 @@
 # Development Project Progress
 
 **Project:** dauber
-**Status:** v0.1.19 published to PyPI (2027-01-02 UTC); next (proposed): v0.1.20 (repair legacy skills + CI command check), then v0.2.0 (batch 3)
+**Status:** v0.1.19 published to PyPI (2027-01-02 UTC); next: v0.1.20 (legacy skill repair, grade-overwrite guard; release pending), then v0.2.0 (batch 3)
 **Last Updated:** 2027-01-02
 
 ## Current Status Overview
 
 ### Development Phase
 
-- **Current Phase:** v0.1.19 released; v0.1.20 proposed (see `specs/planning.md`); then v0.2.0 – batch 3 skills and legacy removal
+- **Current Phase:** v0.1.19 released; v0.1.20 implemented, release pending (see `specs/planning.md`); then v0.2.0 – batch 3 skills and legacy removal
 - **Phase Progress:** v0.1.17 (credential command, announcement operations, Pi skills batch 2) and v0.1.18 (audit logs in `dauber/logs/`) released to PyPI 2026-12-03; v0.1.19 (repo-local skill install) 2027-01-02 UTC. v0.2.0 not started. Skill roadmap in `specs/dauber-pi-skills-spec.md`.
 - **Overall Project Progress:** Phases 0–6 + v0.1.0–v0.1.19 milestones
   complete; published on PyPI as 0.1.8, 0.1.9, 0.1.11–0.1.13, 0.1.15–0.1.19
@@ -263,7 +263,7 @@ upstream by the 0.1.11 PyPI publish.
 - [x] v0.1.17 (published 2026-12-03): Credential command (`canvas_api_key_command`, e.g. `pass`) + announcement operations (`--message-file`, scheduling/locking, richer outputs, `message_html`) + clean missing-credential error + `config show --format json` + Pi skills batch 2 — `canvas-pages`, `canvas-gradebook-sync`, `canvas-assignments`, `canvas-course-setup`
 - [x] v0.1.18 (published 2026-12-03): Audit logs in `dauber/logs/`
 - [x] v0.1.19 (published 2027-01-02 UTC): Repo-local skill install — `.agents/skills/` canonical, `dauber skills install [--claude]` / `status`, manifest with version + hashes, stale-skill warning, `.claude/commands/` retired
-- [ ] v0.1.20 (proposed): Repair the 7 legacy skills; CI check of `dauber` commands embedded in skills
+- [ ] v0.1.20 (release pending): Repair the 7 legacy skills; CI check of `dauber` commands embedded in skills
 - [ ] v0.2.0: Agent skill reset — batch 3 skills (`canvas-assess`, `canvas-snapshot`, `canvas-dates`, `canvas-rubrics`, `canvas-quiz-reports`), legacy removal, CI command smoke tests
 - [x] 0.1.0 release (tagged)
 - [x] Phase 6: Polish (shell completion, README, docs) -- complete
@@ -317,7 +317,7 @@ upstream by the 0.1.11 PyPI publish.
 ### Open Defects
 
 - **Critical:** 0
-- **High:** 1 – all 7 legacy skills (`assess-setup`, `assess-ai-pass`, `assess-refine`, `assess-submit`, `course-overview`, `grading-overview`, `rubrics-create`) ship `dauber` commands the CLI rejects: `--format json` after the subcommand (it is a global option) and, in most, a positional course (removed in v0.1.4). Confirmed 2027-01-02 on sample commands; they fail at argument parsing, before any Canvas call. Discovery checks did not catch it. (`commands install` on PyPI installs fixed in v0.1.16)
+- **High:** 0 open. Fixed for v0.1.20: `assess submit --confirm` overwrote existing Canvas grades although the skill and docstring promised protection; all 7 legacy skills shipped commands the CLI rejects
 - **Medium:** 0
 - **Low:** 0 (misleading corrupt-manifest advice fixed 2027-01-01 for v0.1.19; config JSON, `message_html`, credential traceback, bracket rendering fixed in v0.1.17)
 
@@ -385,7 +385,7 @@ upstream by the 0.1.11 PyPI publish.
 
 ### In Progress
 
-(none – v0.1.20 awaiting a decision)
+- v0.1.20 on `fix/legacy-skills`: 604 unit tests passing; `tests/integration/test_assess_workflow.py` passed in sandbox `23788` on 2027-01-02 (setup → update → dry run, no grade posted, content deleted). The already-graded guard is covered by unit tests only
 
 ### Planned
 
@@ -414,15 +414,14 @@ upstream by the 0.1.11 PyPI publish.
 
 ### Known Debt
 
-- Legacy Pi skills (assess-*, assignments-create, content-publish,
-  course-overview, course-setup, grading-overview, rubrics-create) still
-  reference `.claude/` paths and slash commands; each is replaced by a
-  `canvas-*` skill in batches 2–3.
+- Legacy skills (assess-*, course-overview, grading-overview, rubrics-create)
+  work again since v0.1.20 but keep their old design; batch 3 `canvas-*` skills
+  replace them.
 - Skill helper scripts tested in CI via `tests/skills/` (stub `dauber`); add a
   test module for each new skill script.
-- Legacy skills have drifted from current CLI syntax (see Open Defects, High).
+- Legacy skills drifted from CLI syntax; repaired in v0.1.20.
   The duplicate Claude/Pi copies were resolved in v0.1.19; CI validation of
-  embedded `dauber` commands is proposed for v0.1.20.
+  embedded `dauber` commands arrived in v0.1.20.
 
 ### Recently Resolved
 
@@ -466,6 +465,8 @@ upstream by the 0.1.11 PyPI publish.
 
 ### Lessons Learned
 
+- Check that a safety promise in a skill is enforced in code; fixing only the
+  broken syntax would have made an unguarded grade overwrite reachable
 - A skill being listed by a harness does not mean it works: v0.1.19 passed
   discovery with 7 skills whose commands the CLI rejects
 - Run the suite with `GITHUB_ACTIONS=true` before pushing; CI forces color, which
@@ -492,7 +493,7 @@ upstream by the 0.1.11 PyPI publish.
 
 ### Immediate Actions (Next Session)
 
-v0.1.19 shipped. Proposed next: v0.1.20 in `specs/planning.md`. Skill spec: `specs/dauber-pi-skills-spec.md` (batch 3, open decisions).
+v0.1.19 shipped; v0.1.20 ready for release, then v0.2.0 starting with `canvas-snapshot`. Skill spec: `specs/dauber-pi-skills-spec.md` (batch 3, open decisions).
 
 - [x] v0.1.16 released (PR #10, tag `v0.1.16`, PyPI 2026-12-03); global skills installed from PyPI; spa282 local `canvas-announcements` copy removed (staged in spa282, not committed)
 - [x] Credential command: `core/credentials.py`, 19 new tests, clean missing-credential error; verified live with `pass`
@@ -515,7 +516,8 @@ v0.1.19 shipped. Proposed next: v0.1.20 in `specs/planning.md`. Skill spec: `spe
 - [x] Claude adapters decided (2026-12-06): repo-local `.agents/skills/` + per-skill `.claude/skills/` symlinks; ships in v0.1.19
 - [x] v0.1.19: move skills to `.agents/skills/`; `dauber skills install/status`; stale check; deprecate `commands install`; verify in Pi and Claude Code
 - [x] v0.1.19 release: PR #14 merged, tag `v0.1.19`, release CI green, on PyPI
-- [ ] Decide on the v0.1.20 proposal (`specs/planning.md`)
+- [x] v0.1.20 approved and implemented
+- [ ] v0.1.20 release: merge, tag, GitHub release, confirm PyPI
 - [ ] Close issue #9 if confirmed done (file path for `grading submit-rubric` shipped in v0.1.5; issue still open)
 
 ### Medium-term Goals (Next Few Sessions)
@@ -538,7 +540,7 @@ v0.1.19 shipped. Proposed next: v0.1.20 in `specs/planning.md`. Skill spec: `spe
 
 ### Next Release
 
-Proposed: v0.1.20 – repair legacy skills and add the CI command check.
+v0.1.20 – legacy skill repair, grade-overwrite guard, CI command check.
 
 Then v0.2.0: agent skill reset – batch 3 skills and legacy removal.
 
