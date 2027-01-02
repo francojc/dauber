@@ -262,8 +262,8 @@ async def assess_submit(
 ) -> None:
     """Submit approved assessments to Canvas.
 
-    Students who already have a grade in Canvas are skipped unless
-    --overwrite-graded is passed. The dry run reads current Canvas grades and
+    Students who already have a grade or rubric assessment in Canvas are
+    skipped unless --overwrite-graded is passed. The dry run reads current Canvas grades and
     lists who would be graded; it changes nothing.
     """
     course = resolve_course(course)
@@ -308,6 +308,13 @@ async def assess_submit(
 
     if confirm:
         format_output(result, fmt)
+        unscored = sum(1 for r in result["submitted"] if r["score"] is None)
+        if unscored:
+            typer.echo(
+                f"Warning: Canvas saved {unscored} rubric(s) but no grade. The rubric "
+                "on this assignment is probably not set to be used for grading.",
+                err=True,
+            )
         return
 
     would_submit = [

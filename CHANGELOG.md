@@ -9,7 +9,7 @@ Repairs the seven older skills and stops `assess submit` from overwriting grades
 
 ### Fixed
 
-- **`assess submit --confirm` overwrote existing Canvas grades.** The documented protection was never implemented, and a second run reposted grades and comments. Students who already have a grade in Canvas are now skipped, including those who resubmitted after grading. A rerun after a partial failure retries only the students who were not graded.
+- **`assess submit --confirm` overwrote existing Canvas grades.** The documented protection was never implemented, and a second run reposted grades and comments. Students who already have a grade or rubric assessment in Canvas are now skipped, including those who resubmitted after grading. A rerun after a partial failure retries only the students who were not graded.
 - `assess submit` refuses a file that was built for a different course or assignment.
 - The `assess-*`, `course-overview`, `grading-overview`, and `rubrics-create` skills used command syntax dauber rejects, so none of them could run. They now use valid commands, no longer refer to retired slash commands, and no longer promise behaviour dauber does not have.
 - README examples that put `--format` after the subcommand.
@@ -17,6 +17,7 @@ Repairs the seven older skills and stops `assess submit` from overwriting grades
 ### Added
 
 - `assess submit --overwrite-graded` replaces existing grades on purpose.
+- `assess submit` warns when Canvas saves the rubric but records no grade (the assignment's rubric is not used for grading).
 - Every `dauber` command written in a skill or the README is checked against the CLI in the test suite.
 
 ### Changed

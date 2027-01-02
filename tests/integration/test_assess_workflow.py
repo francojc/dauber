@@ -1,9 +1,10 @@
-"""Live Canvas sandbox test: assess setup → update → submit dry run.
+"""Live Canvas sandbox tests: assess setup → update → submit.
 
 Creates a temporary published assignment with an existing rubric, submits to it
 as the token's own user (who must be enrolled as a student in the sandbox), and
-runs the CLI commands the assess-* skills use. Stops at the dry run: no grade is
-ever posted. Deleting the assignment removes the submission and rubric link.
+runs the CLI commands the assess-* skills use. The second test posts a grade to
+that submission to check that reruns never replace it. Deleting the assignment
+removes the submission, grade, and rubric link.
 
 Run explicitly with:
     CANVAS_SANDBOX_COURSE_ID=23788 CANVAS_SANDBOX_WRITE_ENABLED=1 \
@@ -45,8 +46,10 @@ def _canvas(call: Callable[[CanvasClient], Awaitable[Any]]) -> Any:
     return asyncio.run(run())
 
 
-@pytest.fixture()
-def submitted_assignment(sandbox_course_id: str) -> Iterator[tuple[str, str]]:
+@pytest.fixture(params=[True, False], ids=["rubric-grades", "rubric-only"])
+def submitted_assignment(
+    request: pytest.FixtureRequest, sandbox_course_id: str
+) -> Iterator[tuple[str, str]]:
     course = sandbox_course_id
     rubrics = _canvas(lambda c: list_rubrics(c, course))
     if not rubrics:
@@ -65,7 +68,11 @@ def submitted_assignment(sandbox_course_id: str) -> Iterator[tuple[str, str]]:
     try:
         _canvas(
             lambda c: attach_rubric(
-                c, course, str(rubrics[0]["id"]), str(created["id"])
+                c,
+                course,
+                str(rubrics[0]["id"]),
+                str(created["id"]),
+                use_for_grading=request.param,
             )
         )
         try:
@@ -126,3 +133,49 @@ def test_assess_setup_update_dry_run(
     )
     assert after["score"] is None
     assert after["workflow_state"] == "submitted"
+
+
+def test_assess_submit_never_replaces_a_grade(
+    submitted_assignment: tuple[str, str],
+    sandbox_course_id: str,
+    tmp_path,
+    monkeypatch,
+) -> None:
+    assignment_id, user_id = submitted_assignment
+    monkeypatch.chdir(tmp_path)
+    course = ("--course", sandbox_course_id)
+
+    def canvas_state() -> tuple[Any, Any, int]:
+        sub = _canvas(
+            lambda c: c.request(
+                "get",
+                f"/courses/{sandbox_course_id}/assignments/{assignment_id}"
+                f"/submissions/{user_id}",
+                params={"include[]": ["submission_comments", "rubric_assessment"]},
+            )
+        )
+        points = [c.get("points") for c in sub["rubric_assessment"].values()]
+        return sub["score"], points, len(sub["submission_comments"])
+
+    file = _dauber("assess", "setup", *course, assignment_id)["file"]
+    data = json.loads((tmp_path / file).read_text(encoding="utf-8"))
+    criteria = list(data["rubric"]["criteria"])
+
+    def score_all(points: float) -> None:
+        rubric = json.dumps({c: {"points": points} for c in criteria})
+        args = ("--rubric-json", rubric, "--comment", "[dauber-test]", "--approved")
+        _dauber("assess", "update", file, user_id, *args)
+
+    score_all(1)
+    first = _dauber("assess", "submit", file, *course, assignment_id, "--confirm")
+    assert first["total_submitted"] == 1, first
+    before = canvas_state()
+    assert before[1] == [1.0] * len(criteria)
+    assert before[2] == 1
+
+    score_all(0)
+    for extra in ((), ("--confirm",)):
+        again = _dauber("assess", "submit", file, *course, assignment_id, *extra)
+        assert again["total_skipped"] == 1, again
+        assert again["skipped"][0]["reason"].startswith("already ")
+    assert canvas_state() == before

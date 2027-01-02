@@ -366,7 +366,7 @@ dauber assess submit FILE --course IS505 42               # dry run
 dauber assess submit FILE --course IS505 42 --confirm
 ```
 
-`submit` runs dry-run by default: it reads current Canvas grades and lists who would be graded. It only posts grades when `--confirm` is present. Students who already have a grade in Canvas are skipped unless you add `--overwrite-graded`, and a file built for another course or assignment is refused.
+`submit` runs dry-run by default: it reads current Canvas grades and lists who would be graded. It only posts grades when `--confirm` is present. Students who already have a grade or rubric assessment in Canvas are skipped unless you add `--overwrite-graded`, and a file built for another course or assignment is refused.
 
 Without `--output`, `setup` writes to `dauber/assessments/` and adds a `.gitignore` there, since the files contain student work. If you choose another path, keep it out of git yourself.
 

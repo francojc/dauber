@@ -175,8 +175,9 @@ Next Steps:
 
 - ALWAYS runs dry-run preview first before actual submission
 - ONLY submits assessments explicitly marked as "approved"
-- **Protects existing Canvas grades** (dauber 0.1.20 or later): students who already have a grade are skipped, including those who resubmitted after grading. Check `dauber --version` first; older versions overwrite
+- **Protects existing Canvas grades** (dauber 0.1.20 or later): students who already have a grade or rubric assessment are skipped, including those who resubmitted after grading. Check `dauber --version` first; older versions overwrite
 - `--overwrite-graded` turns that protection off. Use it only when the user asks to replace specific existing grades, and show the current and new scores first
+- If dauber warns that Canvas saved rubrics but no grade, tell the user: the assignment's rubric is not used for grading, so no score was recorded
 - dauber refuses a file built for a different course or assignment
 - Preserves assessment file as audit trail
 - No grades can be submitted without human approval

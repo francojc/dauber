@@ -420,6 +420,30 @@ def test_assess_submit_confirmed(mock_submit, tmp_path):
         )
     assert result.exit_code == 0
     assert "1" in result.output  # total_submitted
+    assert "no grade" not in result.output
+
+
+@patch(
+    "dauber.cli.assessments.submit_assessments",
+    new_callable=AsyncMock,
+)
+def test_assess_submit_warns_when_canvas_records_no_grade(mock_submit, tmp_path):
+    mock_submit.return_value = MOCK_SUBMIT_RESULT | {
+        "submitted": [{"user_id": "10", "score": None}]
+    }
+    path = _write_assessment(tmp_path)
+    data = json.loads((tmp_path / "assess.json").read_text(encoding="utf-8"))
+    data["assessments"][0]["approved"] = True
+    (tmp_path / "assess.json").write_text(json.dumps(data), encoding="utf-8")
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            ["--format", "json", "assess", "submit", path, "-c", "1", "101"]
+            + ["--confirm"],
+        )
+    assert result.exit_code == 0
+    assert "saved 1 rubric(s) but no grade" in result.stderr
+    json.loads(result.stdout)
 
 
 @patch(

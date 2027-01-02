@@ -16,7 +16,7 @@ from pypdf import PdfReader
 from dauber.core.client import CanvasClient
 from dauber.services import CanvasError
 from dauber.services.assignments import _strip_html
-from dauber.services.grading import list_submissions, submit_rubric_grade
+from dauber.services.grading import submit_rubric_grade
 
 
 def _extract_docx_text(data: bytes) -> str:
@@ -445,6 +445,24 @@ def check_target(data: dict[str, Any], course_id: str, assignment_id: str) -> No
             )
 
 
+async def _canvas_grades(
+    client: CanvasClient, course_id: str, assignment_id: str
+) -> dict[str, dict[str, Any]]:
+    """Current submissions by user ID, with any rubric assessment."""
+    try:
+        subs = await client.get_paginated(
+            f"/courses/{course_id}/assignments/{assignment_id}/submissions",
+            params={"include[]": ["rubric_assessment"]},
+        )
+    except httpx.HTTPStatusError as exc:
+        raise CanvasError(
+            f"Failed to read current grades for assignment {assignment_id}: "
+            f"{exc.response.text}. Nothing was submitted.",
+            status_code=exc.response.status_code,
+        ) from exc
+    return {str(s["user_id"]): s for s in subs}
+
+
 async def plan_submission(
     client: CanvasClient,
     course_id: str,
@@ -456,16 +474,12 @@ async def plan_submission(
 ) -> dict[str, list[dict[str, Any]]]:
     """Decide who would be graded, from the file and current Canvas grades.
 
-    Read-only. Students who already have a grade in Canvas are skipped unless
-    *overwrite_existing*; that includes resubmissions, which keep their score.
+    Read-only. Students who already have a grade or rubric assessment in Canvas
+    are skipped unless *overwrite_existing*; that includes resubmissions, which
+    keep their score.
     """
     check_target(data, course_id, assignment_id)
-    current = {
-        str(s["user_id"]): s
-        for s in await list_submissions(
-            client, course_id, assignment_id, anonymize=True
-        )
-    }
+    current = await _canvas_grades(client, course_id, assignment_id)
 
     eligible: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
@@ -495,12 +509,15 @@ async def plan_submission(
 
         canvas = current.get(uid, {})
         score = canvas.get("score")
-        graded = canvas.get("workflow_state") == "graded" or score not in (None, "")
-        if graded and not overwrite_existing:
+        graded = canvas.get("workflow_state") == "graded" or score is not None
+        # A rubric that is not used for grading leaves no score behind.
+        assessed = bool(canvas.get("rubric_assessment"))
+        if (graded or assessed) and not overwrite_existing:
+            reason = "already graded" if graded else "already has a rubric assessment"
             skipped.append(
                 {
                     "user_id": uid,
-                    "reason": "already graded in Canvas",
+                    "reason": f"{reason} in Canvas",
                     "canvas_score": score,
                 }
             )

@@ -439,6 +439,15 @@ async def test_submit_never_overwrites_existing_grade(client, sub):
     client.request.assert_not_called()
 
 
+async def test_submit_skips_existing_rubric_without_score(client):
+    """A rubric not used for grading is saved with no score."""
+    sub = _canvas_sub(10) | {"rubric_assessment": {"_c1": {"points": 8}}}
+    client.get_paginated.return_value = [sub]
+    result = await submit_assessments(client, "1", "101", _approved_data())
+    assert result["skipped"][0]["reason"] == "already has a rubric assessment in Canvas"
+    client.request.assert_not_called()
+
+
 async def test_submit_overwrites_only_when_asked(client):
     client.get_paginated.return_value = [_canvas_sub(10, "graded", 12)]
     client.request.return_value = {"id": 501, "user_id": 10, "score": 15}

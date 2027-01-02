@@ -385,7 +385,7 @@ upstream by the 0.1.11 PyPI publish.
 
 ### In Progress
 
-- v0.1.20 on `fix/legacy-skills`: 604 unit tests passing; `tests/integration/test_assess_workflow.py` passed in sandbox `23788` on 2027-01-02 (setup → update → dry run, no grade posted, content deleted). The already-graded guard is covered by unit tests only
+- v0.1.20 on `fix/legacy-skills`: 606 unit tests passing; `tests/integration/test_assess_workflow.py` passed in sandbox `23788` on 2027-01-02, including a real test grade that a second submit left unchanged (content deleted). The live run exposed a gap the unit tests missed: a rubric not used for grading leaves no score, so existing rubric assessments now count as graded too
 
 ### Planned
 
