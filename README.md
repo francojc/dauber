@@ -197,7 +197,7 @@ dauber grading submissions --course IS505 42
 dauber grading submissions --course IS505 42 --anonymize
 
 # Save machine-readable JSON
-dauber grading submissions --course IS505 42 --format json > submissions.json
+dauber --format json grading submissions --course IS505 42 > submissions.json
 ```
 
 `IS505` is example course code. `42` is example Canvas assignment ID.
@@ -354,19 +354,21 @@ Rubric-based assessment workflow. Useful for staged grading and AI-assisted grad
 dauber assess setup [--course COURSE] ASSIGNMENT_ID [--exclude-graded] [--anonymize]
 dauber assess load FILE
 dauber assess update FILE USER_ID [--rubric-json JSON] [--approved]
-dauber assess submit FILE [--course COURSE] ASSIGNMENT_ID [--confirm]
+dauber assess submit FILE [--course COURSE] ASSIGNMENT_ID [--confirm] [--overwrite-graded]
 ```
 
 Typical flow:
 
 ```bash
-dauber assess setup --course IS505 42 --anonymize --format json > assess.json
-dauber assess load assess.json
-dauber assess submit assess.json --course IS505 42        # dry run
-dauber assess submit assess.json --course IS505 42 --confirm
+dauber assess setup --course IS505 42 --anonymize         # prints FILE
+dauber assess load FILE
+dauber assess submit FILE --course IS505 42               # dry run
+dauber assess submit FILE --course IS505 42 --confirm
 ```
 
-`submit` runs dry-run by default. It only posts grades when `--confirm` is present.
+`submit` runs dry-run by default: it reads current Canvas grades and lists who would be graded. It only posts grades when `--confirm` is present. Students who already have a grade in Canvas are skipped unless you add `--overwrite-graded`, and a file built for another course or assignment is refused.
+
+Without `--output`, `setup` writes to `dauber/assessments/` and adds a `.gitignore` there, since the files contain student work. If you choose another path, keep it out of git yourself.
 
 ---
 
@@ -609,9 +611,9 @@ Most commands support `--format` / `-f`.
 Examples:
 
 ```bash
-dauber courses list --format table
-dauber assignments list --course IS505 --format json
-dauber grading submissions --course IS505 42 --format csv > submissions.csv
+dauber --format table courses list
+dauber --format json assignments list --course IS505
+dauber --format csv grading submissions --course IS505 42 > submissions.csv
 ```
 
 ---
@@ -621,7 +623,7 @@ dauber grading submissions --course IS505 42 --format csv > submissions.csv
 Use `--anonymize` when output may be shared with an AI tool or saved outside Canvas.
 
 ```bash
-dauber assess setup --course IS505 42 --anonymize --format json
+dauber --format json assess setup --course IS505 42 --anonymize
 dauber grading submissions --course IS505 42 --anonymize
 dauber grading show --course IS505 42 1001 --anonymize
 ```

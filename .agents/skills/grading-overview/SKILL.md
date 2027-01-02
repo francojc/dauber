@@ -27,13 +27,13 @@ Read `dauber/config.toml` to get `canvas_course_id` and
 Fetch submissions for the specific assignment:
 
 ```bash
-uv run dauber grading submissions {canvas_course_id} {{assignment_id}} --format json
+dauber --format json grading submissions --course {canvas_course_id} {assignment_id} --anonymize
 ```
 
 Also fetch assignment details for context:
 
 ```bash
-uv run dauber assignments show {canvas_course_id} {{assignment_id}} --format json
+dauber --format json assignments show --course {canvas_course_id} {assignment_id}
 ```
 
 ### If no assignment_id provided:
@@ -41,7 +41,7 @@ uv run dauber assignments show {canvas_course_id} {{assignment_id}} --format jso
 Fetch all assignments first:
 
 ```bash
-uv run dauber assignments list {canvas_course_id} --format json
+dauber --format json assignments list --course {canvas_course_id}
 ```
 
 Then fetch submissions for each assignment that has a due date in the past
@@ -49,7 +49,7 @@ or has existing submissions. For efficiency, limit to published assignments.
 Fetch sequentially to avoid rate limiting:
 
 ```bash
-uv run dauber grading submissions {canvas_course_id} {assignment_id} --format json
+dauber --format json grading submissions --course {canvas_course_id} {assignment_id} --anonymize
 ```
 
 ## Step 3: Compute Statistics
@@ -74,7 +74,7 @@ Categorize all submissions by `workflow_state`:
 - **Graded**: has a score
 - **Submitted**: submitted but not yet graded
 - **Unsubmitted**: no submission
-- **Late**: submitted after due date
+- **Late**: `submitted_at` after the assignment's `due_at`
 
 ### 3c. Score Brackets
 

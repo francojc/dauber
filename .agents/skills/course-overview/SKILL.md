@@ -28,21 +28,23 @@ Run all four queries. These are independent and can run in parallel:
 ### 2a. Course Details
 
 ```bash
-uv run dauber courses show {canvas_course_id} --format json
+dauber --format json courses show --course {canvas_course_id}
 ```
 
 ### 2b. Enrollment
 
 ```bash
-uv run dauber courses enrollments {canvas_course_id} --format json
+dauber --format json courses enrollments --course {canvas_course_id}
 ```
+
+This output contains student names. Report only counts.
 
 Count by role: student, teacher, ta, observer.
 
 ### 2c. Assignments
 
 ```bash
-uv run dauber assignments list {canvas_course_id} --format json
+dauber --format json assignments list --course {canvas_course_id}
 ```
 
 For each assignment, capture: name, due_at, points_possible, published.
@@ -50,7 +52,7 @@ For each assignment, capture: name, due_at, points_possible, published.
 ### 2d. Modules
 
 ```bash
-uv run dauber modules list {canvas_course_id} --items --format json
+dauber --format json modules list --course {canvas_course_id} --items
 ```
 
 For each module, capture: name, position, published, items_count.

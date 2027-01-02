@@ -1,6 +1,6 @@
 # dauber command map
 
-Generated against dauber 0.1.17 (skills commands: 0.1.19). Verify flags with `dauber <group> <cmd> --help` if something fails.
+Generated against dauber 0.1.17 (skills commands: 0.1.19; assess: 0.1.20). Verify flags with `dauber <group> <cmd> --help` if something fails.
 
 Global flags go **before** the group: `dauber --format json <group> <cmd> …`. All course-scoped commands accept `--course/-c CODE_OR_ID` and fall back to `canvas_course_id` from config.
 
@@ -81,11 +81,12 @@ Legend: **R** read-only · **W** writes to Canvas · **W!** destructive or stude
 
 | Command | Kind | Notes |
 |---|---|---|
-| `assess setup ASSIGNMENT_ID [-o FILE] [--anonymize] [--exclude-graded] …` | R → L | Fetches submissions and rubric into a local JSON dossier; config supplies language, level, formality |
+| `assess setup ASSIGNMENT_ID [--output FILE] [--anonymize] [--exclude-graded] …` | R → L | Fetches submissions and rubric into a local JSON dossier (default `dauber/assessments/`, ignored by git); config supplies language, level, formality |
 | `assess load FILE` | L | Summary stats |
 | `assess update FILE USER_ID [--rubric-json JSON] [--comment] [--reviewed] [--approved]` | L | Edits the dossier only |
-| `assess submit FILE ASSIGNMENT_ID` | R | Dry run (default) |
-| `assess submit FILE ASSIGNMENT_ID --confirm` | W! | Posts grades and comments for approved records |
+| `assess submit FILE ASSIGNMENT_ID` | R | Dry run (default): reads current grades, lists who would be graded and who is skipped |
+| `assess submit FILE ASSIGNMENT_ID --confirm` | W! | Posts grades and comments for approved records; skips students already graded in Canvas |
+| `assess submit FILE ASSIGNMENT_ID --confirm --overwrite-graded` | W! | Also replaces existing grades; explicit user instruction only |
 
 ## Grading
 

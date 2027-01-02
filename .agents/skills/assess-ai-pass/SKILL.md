@@ -13,17 +13,12 @@ Process each submission chronologically, using the agent to provide rubric-based
 
 ## Step 1: Locate Assessment File
 
-**If course_id and assignment_id provided**:
+- If the user names a file, use it.
+- Otherwise look in `dauber/assessments/` for `{course_id}_{assignment_id}_*.json` and use the newest. Files from dauber 0.1.19 or earlier may be in `.claude/assessments/`.
+- If no assignment was given and the folder holds files for more than one, ask which one. Never guess.
+- If there is no file, stop and tell the user to run the `assess-setup` skill first.
 
-- Look for `.claude/assessments/{{course_id}}_{{assignment_id}}_*.json` in the current repository
-- Use most recent file matching that pattern
-
-**If no arguments provided**:
-
-- Check `.claude/state/assessment_state.json` for last used file
-- If state file exists, use that assessment file
-- If not found, search for `assessments_*.json` and use most recent
-- If no files found, report error and tell user to run `/assess:setup` first
+Tell the user which file you are using.
 
 Load the assessment file using the Read tool.
 
@@ -36,8 +31,9 @@ For each student in the assessment file who has submitted (process in chronologi
    - Report: "Skipping user {user_id} - already evaluated"
 
 2. **Select agent based on `metadata.language_learning`**:
-   - If `true`: use `spanish-pedagogy-expert` agent via Task tool
-   - If `false`: use `pedagogy-expert` agent via Task tool
+   - If `true`: use the `spanish-pedagogy-expert` agent
+   - If `false`: use the `pedagogy-expert` agent
+   - If that agent is not available in your harness, tell the user once and evaluate the submission yourself with the same prompt
 
    **Launch the selected agent** with this prompt:
 
@@ -141,11 +137,10 @@ Provide complete assessment for all criteria now.
 5. **Save assessment** using the dauber CLI via Bash:
 
    ```bash
-   uv run dauber assess update {assessment_file_path} {user_id} \
-     --rubric-json '{"criterion_id": {"points": X, "justification": "..."}, ...}' \
+   dauber --format json assess update {assessment_file_path} {user_id} \
+     --rubric-json '{"criterion_id": {"points": X, "rating_id": "...", "justification": "..."}}' \
      --comment "Overall comment text" \
-     --reviewed \
-     --format json
+     --reviewed
    ```
 
    Notes on shell quoting:
@@ -197,8 +192,9 @@ Note: Already-graded submissions were excluded during setup to prevent overwriti
 Next Steps:
   1. Review the assessment file manually
   2. Edit any assessments as needed using review tools or JSON editing
-  3. Mark assessments as "approved" when ready
-  4. Run `/assess:submit` to submit approved grades to Canvas
+  3. Mark assessments as "approved" when ready:
+     dauber assess update {assessment_file_path} {user_id} --approved
+  4. Run the `assess-submit` skill to submit approved grades to Canvas
 ```
 
 ## Error Handling
@@ -207,7 +203,7 @@ Next Steps:
 - If feedback not 15-20 words: Report warning, ask agent to revise
 - If feedback in wrong language: Report warning, ask agent to revise
 - If rating ID invalid: Report error, ask agent to provide valid ID
-- If assessment file not found: Report error, tell user to run `/assess:setup`
+- If assessment file not found: Report error, tell user to run the `assess-setup` skill
 
 ## Important Notes
 

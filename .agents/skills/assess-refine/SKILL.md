@@ -5,7 +5,7 @@ description: Refine AI rubric assessments using cohort-aware normalization with 
 
 # Assess Refine - Cohort-Aware Normalization (0.5-point increments)
 
-Refine rubric assessments produced by `/assess:ai-pass` by adjusting scores and
+Refine rubric assessments produced by the `assess-ai-pass` skill by adjusting scores and
 justifications based on cohort performance. All adjustments use 0.5-point
 increments for clarity and rubric integrity.
 
@@ -15,21 +15,16 @@ Normalize totals toward a median target using a nonnegative-only, additive-cappe
 uplift K applied in 0.5 steps per criterion, respecting per-criterion maximums
 and preserving Canvas rubric validity. Optionally rewrite criterion feedback
 (15-20 words in the feedback language from `metadata.feedback_language`), then
-mark as reviewed and approved.
+mark as reviewed. Approval stays with the instructor.
 
 ## Step 1: Locate Assessment File
 
-If `course_id` and `assignment_id` provided:
+- If the user names a file, use it.
+- Otherwise look in `dauber/assessments/` for `{course_id}_{assignment_id}_*.json` and use the newest. Files from dauber 0.1.19 or earlier may be in `.claude/assessments/`.
+- If no assignment was given and the folder holds files for more than one, ask which one. Never guess.
+- If there is no file, stop and tell the user to run the `assess-setup` skill first.
 
-- Look for `.claude/assessments/{{course_id}}_{{assignment_id}}_*.json` in the current repository
-- Use most recent file matching that pattern
-
-If no arguments provided:
-
-- Check `.claude/state/assessment_state.json` for last used file
-- If state file exists, use that assessment file
-- If not found, search for `assessments_*.json` and use most recent
-- If no files found, report error and tell user to run `/assess:setup` first
+Tell the user which file you are using.
 
 Load the assessment file using the Read tool.
 
@@ -62,7 +57,7 @@ Defaults unless overridden by flags:
 - `cap_per_criterion`: `+1.0` (i.e., at most two 0.5 steps)
 - `cap_total`: none
 - `feedback_mode`: `rewrite`
-- `approve`: `true`
+- `approve`: `false` (approving is the instructor's decision)
 - `dry_run`: `true`
 
 Target selection:
@@ -135,10 +130,10 @@ Global validations:
 Read `metadata.language_learning`, `metadata.feedback_language`, `metadata.level`,
 and `metadata.formality` from the assessment JSON.
 
-If `feedback_mode=rewrite` or `append`, launch the appropriate agent via Task
+If `feedback_mode=rewrite` or `append`, launch the appropriate agent
 per adjusted student to produce criterion-level comments with these constraints:
 
-- Agent: `spanish-pedagogy-expert` if `language_learning=true`, `pedagogy-expert` if `false`
+- Agent: `spanish-pedagogy-expert` if `language_learning=true`, `pedagogy-expert` if `false`; if it is not available in your harness, tell the user once and write the comments yourself
 - EXACTLY 15-20 words per criterion in the feedback language
 - Focus ONLY on the criterion; one main strength OR weakness
 - Actionable and specific; avoid generic praise
@@ -189,16 +184,15 @@ Validation:
   - For each adjusted student, use the dauber CLI via Bash:
 
     ```bash
-    uv run dauber assess update {assessment_file_path} {user_id} \
-      --rubric-json '{"criterion_id": {"points": X, "justification": "..."}, ...}' \
+    dauber --format json assess update {assessment_file_path} {user_id} \
+      --rubric-json '{"criterion_id": {"points": X, "rating_id": "...", "justification": "..."}}' \
       --comment "Overall comment text" \
-      --reviewed \
-      --approved \
-      --format json
+      --reviewed
     ```
 
     Notes:
-    - Include `--approved` only if `approve=true` (default)
+    - Add `--approved` only when the instructor has explicitly approved these
+      refined assessments in this conversation
     - Single-quote the `--rubric-json` value to prevent shell expansion
     - If the JSON value contains single quotes, escape them appropriately
 
@@ -238,9 +232,6 @@ Status:
   {approved_line}
 ```
 
-Update `.claude/state/assessment_state.json` with refinement details to enable
-auto-discovery in subsequent commands.
-
 ## Error Handling
 
 - Missing target (and not advisory-only): prompt for `--target` or abort with guidance
@@ -248,7 +239,7 @@ auto-discovery in subsequent commands.
 - Invalid rating map: fallback to nearest-below rating; store points; warn
 - Feedback validation fails twice: fallback to `append` or `none` and flag
 - Idempotency: refinement already present without `--reapply`: abort with guidance
-- Assessment file not found: ask user to run `/assess:setup` and `/assess:ai-pass`
+- Assessment file not found: ask user to run the `assess-setup` skill and the `assess-ai-pass` skill
 
 ## Important Notes
 
@@ -263,4 +254,4 @@ auto-discovery in subsequent commands.
 ## Next Steps
 
 - Review refined assessments as needed
-- Run `/assess:submit` to post approved grades to Canvas
+- Run the `assess-submit` skill to post approved grades to Canvas
