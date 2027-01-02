@@ -1,8 +1,8 @@
 # Development Implementation Details
 
 **Project:** dauber
-**Status:** v0.1.18 published to PyPI (2026-12-03); next: v0.2.0 (agent skill reset + batch 3)
-**Last Updated:** 2026-12-03
+**Status:** v0.1.19 published to PyPI (2027-01-02 UTC); next: v0.1.20 (legacy skill repair, grade-overwrite guard; release pending), then v0.2.0 (batch 3)
+**Last Updated:** 2027-01-02
 
 ## Architecture
 

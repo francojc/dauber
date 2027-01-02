@@ -1,6 +1,7 @@
 """Tests for dauber.cli.assessments."""
 
 import json
+import subprocess
 from unittest.mock import AsyncMock, patch
 
 from typer.testing import CliRunner
@@ -195,6 +196,35 @@ def test_assess_setup_anonymize(mock_fetch_assign, mock_fetch_subs, tmp_path):
     assert mock_fetch_subs.call_args.kwargs["anonymize"] is True
 
 
+@patch(
+    "dauber.cli.assessments.fetch_submissions_with_content",
+    new_callable=AsyncMock,
+)
+@patch(
+    "dauber.cli.assessments.fetch_assignment_with_rubric",
+    new_callable=AsyncMock,
+)
+def test_assess_setup_default_path_is_gitignored(
+    mock_fetch_assign, mock_fetch_subs, tmp_path, monkeypatch
+):
+    mock_fetch_assign.return_value = MOCK_ASSIGNMENT_DATA
+    mock_fetch_subs.return_value = MOCK_SUBMISSIONS
+    monkeypatch.chdir(tmp_path)
+    subprocess.run(["git", "init", "-q"], check=True)
+
+    with _patch_context():
+        result = runner.invoke(
+            app, ["--format", "json", "assess", "setup", "--course", "1", "101"]
+        )
+    assert result.exit_code == 0, result.output
+    path = json.loads(result.stdout)["file"]
+    assert path.startswith("dauber/assessments/1_101_")
+    status = subprocess.run(
+        ["git", "status", "--porcelain", "-uall"], capture_output=True, text=True
+    )
+    assert status.stdout == ""
+
+
 # -- assess load --
 
 
@@ -325,13 +355,29 @@ def test_assess_submit_dry_run(tmp_path):
     data["assessments"][0]["rubric_assessment"]["_c1"]["points"] = 8
     (tmp_path / "assess.json").write_text(json.dumps(data), encoding="utf-8")
 
-    result = runner.invoke(
-        app,
-        ["assess", "submit", path, "--course", "IS505", "101"],
-    )
+    with _patch_context() as get_ctx:
+        client = get_ctx.return_value.client
+        client.get_paginated.return_value = [
+            {"id": 501, "user_id": 10, "workflow_state": "submitted", "score": None}
+        ]
+        result = runner.invoke(
+            app,
+            ["assess", "submit", path, "--course", "IS505", "101"],
+        )
+        as_json = runner.invoke(
+            app,
+            ["--format", "json", "assess", "submit", path, "--course", "1", "101"],
+        )
+        client.request.assert_not_called()
     assert result.exit_code == 0
     assert "Dry run" in result.output
     assert "Approved: 1" in result.output
+    assert "10: 8 pts" in result.output
+    plan = json.loads(as_json.stdout)
+    assert plan["dry_run"] is True
+    assert plan["would_submit"] == [
+        {"user_id": "10", "points": 8.0, "canvas_score": None}
+    ]
 
 
 def test_assess_submit_no_approved(tmp_path):
@@ -374,6 +420,30 @@ def test_assess_submit_confirmed(mock_submit, tmp_path):
         )
     assert result.exit_code == 0
     assert "1" in result.output  # total_submitted
+    assert "no grade" not in result.output
+
+
+@patch(
+    "dauber.cli.assessments.submit_assessments",
+    new_callable=AsyncMock,
+)
+def test_assess_submit_warns_when_canvas_records_no_grade(mock_submit, tmp_path):
+    mock_submit.return_value = MOCK_SUBMIT_RESULT | {
+        "submitted": [{"user_id": "10", "score": None}]
+    }
+    path = _write_assessment(tmp_path)
+    data = json.loads((tmp_path / "assess.json").read_text(encoding="utf-8"))
+    data["assessments"][0]["approved"] = True
+    (tmp_path / "assess.json").write_text(json.dumps(data), encoding="utf-8")
+    with _patch_context():
+        result = runner.invoke(
+            app,
+            ["--format", "json", "assess", "submit", path, "-c", "1", "101"]
+            + ["--confirm"],
+        )
+    assert result.exit_code == 0
+    assert "saved 1 rubric(s) but no grade" in result.stderr
+    json.loads(result.stdout)
 
 
 @patch(

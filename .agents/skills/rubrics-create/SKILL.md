@@ -16,7 +16,7 @@ Read `dauber/config.toml` to get `canvas_course_id`.
 
 ## Step 2: Choose Input Path
 
-Use `AskUserQuestion`:
+Use your question tool (or plain chat):
 
 - "How would you like to provide the rubric?"
 - Options:
@@ -31,7 +31,7 @@ Use `AskUserQuestion`:
 Run:
 
 ```bash
-uv run dauber rubrics import --course {canvas_course_id} --csv {path} --format json
+dauber --format json rubrics import --course {canvas_course_id} --csv {path}
 ```
 
 ### JSON path
@@ -39,7 +39,7 @@ uv run dauber rubrics import --course {canvas_course_id} --csv {path} --format j
 Run:
 
 ```bash
-uv run dauber rubrics create --course {canvas_course_id} --file {path} --format json
+dauber --format json rubrics create --course {canvas_course_id} --file {path}
 ```
 
 ### Guided path
@@ -78,7 +78,7 @@ Write the collected data to a temp file `/tmp/rubric_{canvas_course_id}.json`:
 Then run:
 
 ```bash
-uv run dauber rubrics create --course {canvas_course_id} --file /tmp/rubric_{canvas_course_id}.json --format json
+dauber --format json rubrics create --course {canvas_course_id} --file /tmp/rubric_{canvas_course_id}.json
 ```
 
 ## Step 4: Capture Rubric ID
@@ -93,7 +93,7 @@ Rubric created: {title} (ID: {id})
 
 ## Step 5: Attach to Assignment
 
-Use `AskUserQuestion`:
+Use your question tool (or plain chat):
 
 - "Attach this rubric to an assignment? Enter the assignment ID, or leave blank to skip."
 - Options: ["Skip"]
@@ -116,8 +116,8 @@ Suggest:
 
 ```
 Next steps:
-  - View rubric:  uv run dauber rubrics show --course {canvas_course_id} {rubric_id}
-  - Start grading: /assess:setup {assignment_id}
+  - View rubric:  dauber rubrics show --course {canvas_course_id} {rubric_id}
+  - Start grading: use the assess-setup skill with assignment {assignment_id}
 ```
 
 ## Error Handling

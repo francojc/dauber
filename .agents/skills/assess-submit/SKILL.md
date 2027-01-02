@@ -13,17 +13,12 @@ Review approved assessments, preview submission, and send grades to Canvas with 
 
 ## Step 1: Locate Assessment File
 
-**If course_id and assignment_id provided**:
+- If the user names a file, use it.
+- Otherwise look in `dauber/assessments/` for `{course_id}_{assignment_id}_*.json` and use the newest. Files from dauber 0.1.19 or earlier may be in `.claude/assessments/`.
+- If no assignment was given and the folder holds files for more than one, ask which one. Never guess.
+- If there is no file, stop and tell the user to run the `assess-setup` skill first.
 
-- Look for `.claude/assessments/{{course_id}}_{{assignment_id}}_*.json` in the current repository
-- Use most recent file matching that pattern
-
-**If no arguments provided**:
-
-- Check `.claude/state/assessment_state.json` for last used file
-- If state file exists, use that assessment file
-- If not found, search for `assessments_*.json` and use most recent
-- If no files found, report error and tell user to run `/assess:setup` first
+Tell the user which file you are using.
 
 ## Step 2: Load and Validate Assessment File
 
@@ -46,7 +41,7 @@ Assessments Overview:
   Not reviewed: W
 
 Score Statistics (approved only):
-  Average: {avg} / 20 pts
+  Average: {avg} / {points_possible} pts
   Range: {min} - {max} pts
 ```
 
@@ -55,10 +50,10 @@ Score Statistics (approved only):
 Run the dauber CLI submit command without `--confirm` to get a dry run:
 
 ```bash
-uv run dauber assess submit {assessment_file_path} {course_id} {assignment_id} --format json
+dauber --format json assess submit {assessment_file_path} --course {course_id} {assignment_id}
 ```
 
-This shows what would be submitted without making changes. Build and display a preview from the assessment file data:
+This reads current Canvas grades and changes nothing. The JSON lists `would_submit` (`user_id`, `points`) and `skipped` (`user_id`, `reason`). Use it to decide who appears where, and take criterion detail from the assessment file:
 
 ```
 Submission Preview (DRY RUN)
@@ -76,9 +71,6 @@ WILL BE SKIPPED:
   User {user_id} - already graded in Canvas (protected)
   ...
 
-NO SUBMISSION (W students):
-  - User {user_id} - no submission to grade
-  ...
 ```
 
 ## Step 4: Confirm Submission
@@ -93,12 +85,13 @@ This will:
   - Submit grades for Z students
   - Skip X unapproved assessments
   - Post rubric scores and feedback to Canvas
-  - Mark submitted assessments in JSON file
+  - Make those grades and comments visible to students (unless the grade
+    posting policy is manual)
 
 Continue? (Y/n)
 ```
 
-Use `AskUserQuestion` tool with:
+Use your question tool (or plain chat) with:
 
 - Question: "Submit approved assessments to Canvas gradebook?"
 - Options: ["Yes - submit to Canvas", "No - cancel submission"]
@@ -110,7 +103,7 @@ Use `AskUserQuestion` tool with:
 Run the dauber CLI submit command with `--confirm`:
 
 ```bash
-uv run dauber assess submit {assessment_file_path} {course_id} {assignment_id} --confirm --format json
+dauber --format json assess submit {assessment_file_path} --course {course_id} {assignment_id} --confirm
 ```
 
 Report results:
@@ -133,29 +126,12 @@ Failed (errors): W students
   ...
 
 Grades Posted to Canvas: X/{total_submissions}
-Assessment File Updated
 ```
 
 **If user cancels**:
 
 - Report: "Submission cancelled. No grades posted to Canvas."
 - Exit without making changes
-
-## Step 6: Update State
-
-Update `.claude/state/assessment_state.json` with:
-
-```json
-{
-  "last_assessment_file": "{file_path}",
-  "course_id": "{course_id}",
-  "assignment_id": "{assignment_id}",
-  "last_submission_time": "{timestamp}",
-  "total_submitted": X,
-  "total_approved": Y,
-  "total_skipped": Z
-}
-```
 
 ## Post-Submission Summary
 
@@ -169,7 +145,6 @@ Course: {course_name}
 Grading Complete:
   X students graded in Canvas
   Y students pending approval
-  - Z students no submission
 
 Class Performance (submitted grades):
   Average: {avg}/{points_possible} pts ({percentage}%)
@@ -181,7 +156,7 @@ Class Performance (submitted grades):
   (list all criteria from rubric)
 
 Assessment File: {file_path}
-  Preserved as audit trail with submission timestamps
+  Left unchanged; keep it as the record of what was submitted
 
 Next Steps:
   - Review skipped assessments if any
@@ -194,17 +169,18 @@ Next Steps:
 - If no approved assessments: Report warning, ask if user wants to review assessments first
 - If submission fails for any student: Report error but continue with others
 - If Canvas API error: Report error with details, preserve assessment file
-- If assessment file not found: Report error, tell user to run setup/prelim first
+- If assessment file not found: Report error, tell user to run the `assess-setup` skill first
 
 ## Important Notes
 
 - ALWAYS runs dry-run preview first before actual submission
 - ONLY submits assessments explicitly marked as "approved"
-- **Protects existing Canvas grades by default** (won't overwrite already-graded)
-- Skips unapproved assessments and already-graded submissions
+- **Protects existing Canvas grades** (dauber 0.1.20 or later): students who already have a grade or rubric assessment are skipped, including those who resubmitted after grading. Check `dauber --version` first; older versions overwrite
+- `--overwrite-graded` turns that protection off. Use it only when the user asks to replace specific existing grades, and show the current and new scores first
+- If dauber warns that Canvas saved rubrics but no grade, tell the user: the assignment's rubric is not used for grading, so no score was recorded
+- dauber refuses a file built for a different course or assignment
 - Preserves assessment file as audit trail
-- Updates JSON with submission timestamps
 - No grades can be submitted without human approval
-- Safe to run multiple times (won't duplicate submissions or overwrite existing grades)
+- After a partial failure, rerunning retries only the students who were not graded
 
 Begin submission process now.
